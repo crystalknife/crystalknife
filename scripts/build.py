@@ -55,7 +55,7 @@ def dots(y: int = 22) -> str:
 
 def portrait(p: dict) -> str:
     lines = (ROOT / 'assets/phoenix.txt').read_text().rstrip('\n').split('\n')
-    w, h = 370, 340
+    w, h = 370, 356
     lh = 11.6
     top = 64
     rows = []
@@ -91,7 +91,7 @@ def portrait(p: dict) -> str:
 
 
 def card(p: dict) -> str:
-    w, h = 490, 340
+    w, h = 490, 356
     rows = []
     y = 92
     for i, (k, v) in enumerate(p['card']):
