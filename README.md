@@ -6,7 +6,7 @@ I'm a 2026 Computer Science graduate (B.E., Sri Siddhartha Institute of Technolo
 
 **Open to full-time roles** in AI / LLM engineering, ML engineering, Python backend and platform engineering. Bengaluru or remote in India.
 
-[LinkedIn](https://www.linkedin.com/in/balasubrahmanya-a-g-77965628b) · [Email](mailto:balasubrahmanya.g@gmail.com) · [FinRel live results](https://agent-reliability-lab.pages.dev/)
+**[Portfolio](https://balasubrahmanya-portfolio.pages.dev/)** · [LinkedIn](https://www.linkedin.com/in/balasubrahmanya-a-g-77965628b) · [Email](mailto:balasubrahmanya.g@gmail.com) · [FinRel live results](https://agent-reliability-lab.pages.dev/)
 
 ---
 
