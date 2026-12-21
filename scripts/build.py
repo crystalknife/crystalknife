@@ -398,6 +398,9 @@ def main() -> None:
         alts[key] = alt
     for i, b in enumerate(p['buttons']):
         (SVG / f'button-{i}.svg').write_text(button(b))
+    import creation  # noqa: E402  (same folder)
+    for style in creation.STYLES:
+        (SVG / f'creation-{style}.svg').write_text(creation.creation(style, p))
     (ROOT / 'README.md').write_text(readme(p, alts))
     print('built', len(list(SVG.glob('*.svg'))), 'SVGs and README.md')
 
