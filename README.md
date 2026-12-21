@@ -26,12 +26,4 @@
 
 </div>
 
-### Projects
-
-- **[Agent Reliability Lab](https://github.com/crystalknife/agent-reliability-lab)** · FinRel benchmark: Fault-injected payments; graded with no LLM judge
-- **[Arc](https://github.com/arc-ive/arc)** · multi-tenant AI platform: Tenant isolation, PII redaction, E2E tests
-- **[Infra Ops Reliability Lab](https://github.com/crystalknife/infrastructure-operations-reliability-lab)** · SRE agent evals: Five incidents, one allowlisted fix, verified
-- **[Intellex](https://github.com/crystalknife/Intellex)** · news intelligence: FastAPI, spaCy, event clustering, SSE
-- **[NeuroDrive-RL](https://github.com/crystalknife/NeuroDrive-RL)** · reinforcement learning: PPO driving agent in CARLA, curriculum
-
-<sub>Profile built by <code>scripts/build.py</code>; the contribution map refreshes every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub>
+<p align="center"><sub>Built by <code>scripts/build.py</code>; the contribution map refreshes every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
