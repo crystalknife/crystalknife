@@ -1,0 +1,141 @@
+{
+  "name": "Balasubrahmanya A G",
+  "handle": "crystalknife",
+  "headline": "Software engineer · AI and ML engineer",
+  "card": [
+    [
+      "Roles",
+      "Software engineer, AI engineer, ML engineer, FDE"
+    ],
+    [
+      "Focus",
+      "LLM agents you can measure and trust"
+    ],
+    [
+      "Building",
+      "FinRel: a reliability benchmark for AI agents"
+    ],
+    [
+      "Backend",
+      "Python, FastAPI, PostgreSQL + pgvector, Kafka"
+    ],
+    [
+      "AI / ML",
+      "PyTorch, LangGraph, Hugging Face, Ollama"
+    ],
+    [
+      "Infra",
+      "Docker, Linux, AWS, GitHub Actions"
+    ],
+    [
+      "Testing",
+      "pytest, Playwright, CI on every PR"
+    ],
+    [
+      "Degree",
+      "B.E. Computer Science, SSIT (2026)"
+    ],
+    [
+      "Based in",
+      "Bengaluru, India"
+    ],
+    [
+      "Status",
+      "Open to full-time roles"
+    ],
+    [
+      "Off-code",
+      "Filmmaker: I write stories"
+    ]
+  ],
+  "website": "balasubrahmanya-portfolio.pages.dev",
+  "toolbox_title": "Toolkit · Python · AI / ML · Backend · Cloud · Testing",
+  "toolbox": [
+    "python",
+    "java",
+    "c",
+    "fastapi",
+    "flask",
+    "postgresql",
+    "apachekafka",
+    "elasticsearch",
+    "pytorch",
+    "scikitlearn",
+    "numpy",
+    "pandas",
+    "huggingface",
+    "langchain",
+    "langgraph",
+    "ollama",
+    "spacy",
+    "docker",
+    "linux",
+    "git",
+    "githubactions",
+    "pytest",
+    "googlecloud",
+    "cloudflarepages"
+  ],
+  "projects": [
+    {
+      "name": "Agent Reliability Lab",
+      "tag": "FinRel benchmark",
+      "line": "Fault-injected payments; graded with no LLM judge",
+      "url": "https://github.com/crystalknife/agent-reliability-lab"
+    },
+    {
+      "name": "Arc",
+      "tag": "multi-tenant AI platform",
+      "line": "Tenant isolation, PII redaction, E2E tests",
+      "url": "https://github.com/arc-ive/arc"
+    },
+    {
+      "name": "Infra Ops Reliability Lab",
+      "tag": "SRE agent evals",
+      "line": "Five incidents, one allowlisted fix, verified",
+      "url": "https://github.com/crystalknife/infrastructure-operations-reliability-lab"
+    },
+    {
+      "name": "Intellex",
+      "tag": "news intelligence",
+      "line": "FastAPI, spaCy, event clustering, SSE",
+      "url": "https://github.com/crystalknife/Intellex"
+    },
+    {
+      "name": "NeuroDrive-RL",
+      "tag": "reinforcement learning",
+      "line": "PPO driving agent in CARLA, curriculum",
+      "url": "https://github.com/crystalknife/NeuroDrive-RL"
+    }
+  ],
+  "open_to": [
+    "Software engineer",
+    "Software developer",
+    "AI / LLM engineer",
+    "ML engineer",
+    "Forward deployed engineer"
+  ],
+  "open_to_note": "Full-time · Bengaluru or remote in India · can start right away",
+  "buttons": [
+    {
+      "label": "Portfolio",
+      "icon": "globe",
+      "url": "https://balasubrahmanya-portfolio.pages.dev/"
+    },
+    {
+      "label": "LinkedIn",
+      "icon": "in",
+      "url": "https://www.linkedin.com/in/balasubrahmanya-a-g-77965628b"
+    },
+    {
+      "label": "Email",
+      "icon": "mail",
+      "url": "mailto:balasubrahmanya.g@gmail.com"
+    },
+    {
+      "label": "FinRel results",
+      "icon": "chart",
+      "url": "https://agent-reliability-lab.pages.dev/"
+    }
+  ]
+}
