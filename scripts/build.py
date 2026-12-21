@@ -44,99 +44,6 @@ def frame(w: int, h: int, body: str, title: str, style: str = '') -> str:
     )
 
 
-# ---------------------------------------------------------------- hero
-
-PHOENIX = (
-    '<g fill="url(#fire)">'
-    '<path d="M44 44 C 30 46, 16 56, 2 70 C 18 62, 30 58, 46 50 Z"/>'
-    '<path d="M44 46 C 30 54, 22 66, 14 78 C 28 68, 36 60, 48 52 Z" opacity="0.85"/>'
-    '<path d="M46 42 C 32 40, 18 44, 4 52 C 20 50, 32 48, 46 47 Z" opacity="0.7"/></g>'
-    '<path class="wb" d="M62 40 C 56 24, 44 10, 30 4 C 40 16, 44 26, 46 36 Z" fill="url(#wing)" opacity="0.6"/>'
-    '<path d="M42 46 C 50 36, 70 32, 84 36 C 92 38, 94 44, 88 48 C 76 54, 56 54, 42 46 Z" fill="url(#fire)"/>'
-    '<circle cx="92" cy="36" r="8" fill="url(#fire)"/>'
-    '<path d="M90 29 C 92 20, 98 16, 104 14 C 100 20, 98 24, 97 30 Z" fill="#ffb12e"/>'
-    '<path d="M99 34 L 112 37 L 99 40 Z" fill="#ffd25a"/>'
-    '<circle cx="94" cy="34.5" r="1.6" fill="#3b0a0a"/>'
-    '<path class="wf" d="M64 40 C 60 22, 50 6, 36 0 C 44 14, 46 26, 48 38 C 52 34, 58 36, 64 40 Z" fill="url(#wing)"/>'
-)
-
-
-def hero(p: dict) -> tuple[str, str]:
-    h_ = p['hero']
-    w, h = 860, 300
-    bar = 26
-    n = len(h_['roles'])
-    period = n * 2.6
-    roles = []
-    for i, role in enumerate(h_['roles']):
-        roles.append(
-            f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="40" y="150">{x(role)}</text>'
-        )
-    holes = ''.join(
-        f'<rect x="{18 + i * 28}" y="{y}" width="12" height="8" rx="2" fill="#1c2420"/>'
-        for i in range(30) for y in (9, h - 17)
-    )
-    embers = ''.join(
-        f'<circle class="em" style="animation-delay:{d}ms" cx="{cx}" cy="{cy}" r="{r}" fill="{c}"/>'
-        for cx, cy, r, c, d in [(612, 214, 1.6, YELLOW, 0), (640, 226, 1.2, '#ff8a1f', 800), (590, 232, 1.4, YELLOW, 1600),
-                                (660, 210, 1.1, '#ff8a1f', 2400), (622, 240, 1.3, YELLOW, 3200)]
-    )
-    style = (
-        f'.scene {{ font: 600 11px {MONO}; fill: {AMBER}; letter-spacing: 2px; }}'
-        f'.name {{ font: 800 40px {SANS}; fill: {INK}; letter-spacing: -0.5px; }}'
-        f'.lead {{ font: 22px {SANS}; fill: {MUTED}; }}'
-        f'.role {{ font: 700 26px {SANS}; fill: {YELLOW}; opacity: 0; animation: cycle {period:.1f}s linear infinite; }}'
-        f'.pitch {{ font: 15px {SANS}; fill: {INK}; opacity: .82; }}'
-        f'.pill {{ font: 600 12px {SANS}; fill: {INK}; }}'
-        f'.edge {{ font: 10px {MONO}; fill: {MUTED}; letter-spacing: 1.5px; }}'
-        '.bird { animation: glide 6s ease-in-out infinite; transform-origin: 650px 140px; }'
-        '.wf { transform-origin: 64px 40px; animation: flap 1.6s ease-in-out infinite; }'
-        '.wb { transform-origin: 62px 40px; animation: flap 1.6s ease-in-out infinite .1s; }'
-        '.em { opacity: 0; animation: rise 4s ease-in infinite; }'
-        '.dot { animation: pulse 2.2s ease-in-out infinite; }'
-        f'@keyframes cycle {{ 0% {{ opacity: 0; transform: translateY(8px); }} '
-        f'{100 / n * 0.12:.2f}% {{ opacity: 1; transform: none; }} {100 / n * 0.88:.2f}% {{ opacity: 1; transform: none; }} '
-        f'{100 / n:.2f}% {{ opacity: 0; transform: translateY(-8px); }} 100% {{ opacity: 0; }} }}'
-        '@keyframes glide { 50% { transform: translate(-10px, -8px) rotate(-2deg); } }'
-        '@keyframes flap { 50% { transform: scaleY(.82) rotate(4deg); } }'
-        '@keyframes rise { 0% { opacity: 0; transform: none; } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(-14px, -70px); } }'
-        '@keyframes pulse { 50% { opacity: .35; } }'
-    )
-    defs = (
-        '<defs>'
-        '<linearGradient id="fire" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd25a"/>'
-        '<stop offset=".45" stop-color="#ff8a1f"/><stop offset="1" stop-color="#e0322b"/></linearGradient>'
-        '<linearGradient id="wing" x1="0" y1="1" x2=".4" y2="0"><stop offset="0" stop-color="#ff6a1f"/>'
-        '<stop offset=".6" stop-color="#ffb12e"/><stop offset="1" stop-color="#fff1b8"/></linearGradient>'
-        '<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff8a1f" stop-opacity=".28"/>'
-        '<stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>'
-        '<clipPath id="clip"><rect x="0" y="0" width="860" height="300" rx="14"/></clipPath>'
-        '</defs>'
-    )
-    pill_w = 26 + len(h_['status']) * 6.6
-    body = (
-        defs + '<g clip-path="url(#clip)">'
-        f'<rect x="0" y="0" width="{w}" height="{bar}" fill="#050706"/><rect x="0" y="{h - bar}" width="{w}" height="{bar}" fill="#050706"/>'
-        + holes
-        + '<ellipse cx="650" cy="150" rx="210" ry="120" fill="url(#glow)"/>'
-        + f'<g class="bird"><g transform="translate(520,72) scale(2.3)">{PHOENIX}</g></g>'
-        + embers
-        + f'<text x="40" y="62" class="scene">{x(h_["scene"])}</text>'
-        f'<text x="40" y="108" class="name">{x(p["name"])}</text>'
-        + ''.join(roles)
-        + f'<text x="40" y="188" class="pitch">{x(h_["pitch"][0])}</text>'
-        f'<text x="40" y="209" class="pitch">{x(h_["pitch"][1])}</text>'
-        f'<rect x="40" y="228" width="{pill_w:.0f}" height="26" rx="13" fill="{PANEL}" stroke="{LINE}"/>'
-        f'<circle class="dot" cx="56" cy="241" r="4" fill="{SAGE}"/>'
-        f'<text x="68" y="245" class="pill">{x(h_["status"])}</text>'
-        f'<text x="{w - 40}" y="{h - 34}" text-anchor="end" class="edge">{x(p["website"])}</text>'
-        '</g>'
-        f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="14" fill="none" stroke="{LINE}"/>'
-    )
-    alt = f'{p["name"]}: ' + ', '.join(h_['roles']) + '. ' + ' '.join(h_['pitch']) + ' ' + h_['status']
-    return frame(w, h, body, alt, style), alt
-
-
 # ---------------------------------------------------------------- work map
 
 PROJECT_COLORS = [YELLOW, '#ff8a1f', SAGE, '#7fb8e6', '#d68fd6', '#e0605a']
@@ -363,7 +270,11 @@ def readme(p: dict, alts: dict) -> str:
     )
     return f'''<!-- Generated by scripts/build.py from profile.json. Edit those, not this file; it is rewritten on every build. -->
 <p align="center">
-  <a href="https://{x(p["website"])}/"><img src="./svg/hero.svg" width="860" alt="{x(alts["hero"])}" /></a>
+  <a href="https://{x(p["website"])}/"><img src="./svg/banner.svg" width="860" alt="{x(alts["banner"])}" /></a>
+</p>
+
+<p align="center">
+  <img src="./svg/plaque.svg" width="860" alt="{x(alts["plaque"])}" />
 </p>
 
 <p align="center">
@@ -392,15 +303,20 @@ def main() -> None:
     for old in SVG.glob('*.svg'):
         old.unlink()
     alts = {}
-    for name, fn, key in [('hero', hero, 'hero'), ('workmap', workmap, 'map'), ('heatmap', heatmap, 'heatmap'), ('toolbox', toolbox, 'toolbox')]:
+    for name, fn, key in [('workmap', workmap, 'map'), ('heatmap', heatmap, 'heatmap'), ('toolbox', toolbox, 'toolbox')]:
         svg, alt = fn(p)
         (SVG / f'{name}.svg').write_text(svg)
         alts[key] = alt
     for i, b in enumerate(p['buttons']):
         (SVG / f'button-{i}.svg').write_text(button(b))
-    import creation  # noqa: E402  (same folder)
-    for style in creation.STYLES:
-        (SVG / f'creation-{style}.svg').write_text(creation.creation(style, p))
+    import banner  # noqa: E402  (same folder)
+    pl, pl_alt = banner.plaque(p)
+    (SVG / 'plaque.svg').write_text(pl)
+    alts['plaque'] = pl_alt
+    alts['banner'] = ('A Renaissance-style painting in the manner of The Creation of Adam: a curly-haired young man '
+                      'with headphones, a smartwatch and a laptop reaches toward robed women who stand for modern AI, '
+                      'carried on glowing ribbons; a spark pulses between their fingertips.')
+    (SVG / 'banner.svg').write_text(banner.banner(alts['banner']))
     (ROOT / 'README.md').write_text(readme(p, alts))
     print('built', len(list(SVG.glob('*.svg'))), 'SVGs and README.md')
 
