@@ -188,7 +188,7 @@ def texture(s: dict) -> str:
     out = []
     if kind == 'fresco':
         # plaster seams and fine cracks, like an old wall
-        for d in ('M0 118 C 140 112, 300 124, 430 116', 'M430 0 C 436 120, 428 240, 436 360',
+        for d in ('M0 118 C 140 112, 300 124, 430 116',
                   'M230 40 L 252 58 L 248 76', 'M780 300 L 800 318 L 796 340', 'M620 20 L 640 30 L 656 26'):
             out.append(f'<path d="{d}" fill="none" stroke="#a88a5e" stroke-width=".8" opacity=".45"/>')
     elif kind == 'stars':
@@ -283,7 +283,7 @@ def creation(style: str, p: dict) -> str:
         '</defs>'
         f'<g clip-path="url(#c)"><rect width="{W}" height="{H}" fill="url(#bg)"/>'
         + texture(s)
-        + f'<path d="M0 300 C 110 276, 250 296, 380 316 L 380 {H} L 0 {H} Z" fill="{s["rock"]}" stroke="{s["line"]}" stroke-width=".8" opacity=".95"/>'
+        + f'<path d="M0 300 C 110 276, 250 296, 380 316 C 410 324, 436 342, 450 {H} L 0 {H} Z" fill="{s["rock"]}" stroke="{s["line"]}" stroke-width=".8" opacity=".95"/>'
         + f'<path d="{MANTLE}" fill="{s["mantle"]}" fill-opacity="{s["mantle_op"]}" stroke="{s["line"]}" stroke-width="{s["line_w"]}"'
         + (' stroke-dasharray="2 5"' if style == 'constellation' else '') + '/>'
         + sulci(s)
