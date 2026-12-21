@@ -8,7 +8,7 @@
   </tr>
 </table>
 
-<img src="./svg/heatmap.svg" width="860" alt="Contributions, updated every day" />
+<img src="./svg/heatmap.svg" width="860" alt="820 contributions in the last year" />
 
 <img src="./svg/toolbox.svg" width="860" alt="Toolkit · Python · AI / ML · Backend · Cloud · Testing: Python, Java, C, FastAPI, Flask, PostgreSQL, Kafka, Elasticsearch, PyTorch, scikit-learn, NumPy, pandas, Hugging Face, LangChain, LangGraph, Ollama, spaCy, Docker, Linux, Git, GitHub Actions, pytest, Google Cloud, Cloudflare Pages" />
 
