@@ -88,7 +88,7 @@ def banner(alt: str) -> str:
         '<g clip-path="url(#frame)">'
         f'<g class="art"><image width="{SRC_W}" height="{SRC_H}" preserveAspectRatio="xMidYMid slice" '
         f'href="data:image/jpeg;base64,{data}" xlink:href="data:image/jpeg;base64,{data}"/>'
-        f'{glows}{glints}</g>'
+        f'{glows}</g>'
         f'<rect class="sheen" x="0" y="0" width="420" height="{SRC_H}" fill="url(#sh)" transform="skewX(-18)"/>'
         f'{motes}'
         f'<circle class="ring" cx="{sx}" cy="{sy}" r="26" fill="none" stroke="#fff3c4" stroke-width="2"/>'
@@ -102,10 +102,10 @@ def banner(alt: str) -> str:
 
 def plaque(p: dict) -> tuple[str, str]:
     h_ = p['hero']
-    w, h = 860, 128
+    w, h = 860, 150
     n = len(h_['roles'])
     roles = ''.join(
-        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="430" y="92" text-anchor="middle">{x(r)}</text>'
+        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="430" y="96" text-anchor="middle">{x(r)}</text>'
         for i, r in enumerate(h_['roles'])
     )
     serif = "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif"
@@ -126,9 +126,10 @@ def plaque(p: dict) -> tuple[str, str]:
         f'<text x="430" y="32" text-anchor="middle" font-family="{mono}" font-size="10" letter-spacing="3" fill="#e3a04a">THE CREATION OF INTELLIGENCE</text>'
         f'<text x="430" y="66" text-anchor="middle" font-family="{serif}" font-size="30" font-weight="700" fill="#f1ead8">{x(p["name"])}</text>'
         + roles
-        + f'<g transform="translate({w - 24 - pill_w:.0f},{h - 40})"><rect width="{pill_w:.0f}" height="24" rx="12" fill="#111815" stroke="#23302a"/>'
+        + f'<line x1="40" y1="{h - 46}" x2="{w - 40}" y2="{h - 46}" stroke="#e3a04a" stroke-opacity=".18"/>'
+        f'<g transform="translate({w - 28 - pill_w:.0f},{h - 38})"><rect width="{pill_w:.0f}" height="24" rx="12" fill="#111815" stroke="#23302a"/>'
         f'<circle class="dot" cx="14" cy="12" r="4" fill="#8fb5a2"/><text x="26" y="16" font-family="{sans}" font-size="11" fill="#e8ece9">{x(status)}</text></g>'
-        f'<text x="24" y="{h - 23}" font-family="{mono}" font-size="10" fill="#8b9a92">{x(p["website"])}</text>'
+        f'<text x="28" y="{h - 21}" font-family="{mono}" font-size="10" fill="#8b9a92">{x(p["website"])}</text>'
     )
     alt = f'{p["name"]}: ' + ', '.join(h_['roles']) + '. ' + status
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
