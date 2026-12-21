@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="./svg/heatmap.svg" width="860" alt="Activity map · 820 contributions in the last year" />
+  <img src="./svg/heatmap.svg" width="860" alt="Activity map · 832 contributions in the last year" />
 </p>
 
 <p align="center">
