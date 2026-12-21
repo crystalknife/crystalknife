@@ -23,11 +23,6 @@ GLOWS = [  # (x, y, radius, colour, delay in s)
     (915, 400, 60, '#ffb067', 3.9),    # the star on the robe
     (175, 735, 70, '#9fe3ff', 5.2),    # the stickers on the laptop
 ]
-GLINTS = [  # light running along the glowing ribbons
-    'M1440 300 C 1560 270, 1680 240, 1862 150',
-    'M1520 660 C 1640 640, 1760 600, 1862 560',
-    'M1240 60 C 1320 30, 1400 20, 1500 30',
-]
 MOTES = [(640, 300), (660, 430), (720, 280), (760, 420), (600, 360), (735, 470), (690, 250), (780, 330)]
 
 
@@ -47,11 +42,6 @@ def banner(alt: str) -> str:
         f'<stop offset=".45" stop-color="{c}" stop-opacity=".3"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
         for i, (_x, _y, _r, c, _d) in enumerate(GLOWS)
     )
-    glints = ''.join(
-        f'<path class="glint" style="animation-delay:{i * 1.7:.1f}s" d="{d}" pathLength="100" fill="none" '
-        f'stroke="#fff6d8" stroke-width="5" stroke-linecap="round"/>'
-        for i, d in enumerate(GLINTS)
-    )
     motes = ''.join(
         f'<circle class="mote" style="animation-delay:{i * 0.9:.1f}s" cx="{mx}" cy="{my}" r="{2 + i % 3}" fill="#fff3c4"/>'
         for i, (mx, my) in enumerate(MOTES)
@@ -61,17 +51,15 @@ def banner(alt: str) -> str:
         '.glow { mix-blend-mode: screen; opacity: .15; animation: glow 6.5s ease-in-out infinite; }'
         '.spark { transform-origin: SXpx SYpx; animation: spark 2.6s ease-in-out infinite; mix-blend-mode: screen; }'
         '.ring { transform-origin: SXpx SYpx; animation: ring 2.6s ease-out infinite; }'
-        '.glint { stroke-dasharray: 8 92; stroke-dashoffset: 100; opacity: 0; mix-blend-mode: screen; animation: glint 5.1s ease-in-out infinite; }'
         '.mote { opacity: 0; animation: mote 7.2s linear infinite; }'
         '.sheen { mix-blend-mode: soft-light; animation: sheen 11s ease-in-out infinite; }'
         '@keyframes drift { from { transform: scale(1); } to { transform: scale(1.035) translate(-8px, -4px); } }'
         '@keyframes glow { 0%, 100% { opacity: .12; } 50% { opacity: .62; } }'
         '@keyframes spark { 0%, 100% { opacity: .55; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.25); } }'
         '@keyframes ring { 0% { opacity: .8; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }'
-        '@keyframes glint { 0% { stroke-dashoffset: 100; opacity: 0; } 15% { opacity: .9; } 70% { opacity: .9; } 100% { stroke-dashoffset: 0; opacity: 0; } }'
         '@keyframes mote { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .85; } 100% { opacity: 0; transform: translate(-18px, -90px); } }'
         '@keyframes sheen { 0% { transform: translateX(-1400px); } 60%, 100% { transform: translateX(2000px); } }'
-        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .glint, .mote { opacity: 0; } }'
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .mote { opacity: 0; } }'
     ).replace('SX', str(sx)).replace('SY', str(sy))
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="860" '
