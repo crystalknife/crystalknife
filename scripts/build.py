@@ -151,31 +151,30 @@ def workmap(p: dict) -> tuple[str, str]:
             skills[u] = skills.get(u, 0) + 1
     order = sorted(skills, key=lambda k: (-skills[k], k))
     w = 860
-    cols = 2
-    per_col = (len(order) + cols - 1) // cols
-    row_h = 30
+    row_h = 25
     top = 74
-    h = max(top + per_col * row_h + 40, top + len(projects) * 54 + 30)
+    span = len(order) * row_h
+    p_gap = (span - 38) / max(1, len(projects) - 1)
+    h = top + span + 24
     # project nodes on the left
     pnodes = {}
     out = []
     for i, pr in enumerate(projects):
-        y = top + i * 54
+        y = top + i * p_gap
         c = PROJECT_COLORS[i % len(PROJECT_COLORS)]
-        pnodes[pr['name']] = (262, y + 18, c)
+        pnodes[pr['name']] = (262, y + 19, c)
         out.append(
             f'<g class="pn" style="animation-delay:{i * 80}ms">'
-            f'<rect x="24" y="{y}" width="238" height="38" rx="10" fill="{PANEL}" stroke="{c}" stroke-opacity=".55"/>'
-            f'<circle cx="40" cy="{y + 19}" r="5" fill="{c}"/>'
-            f'<text x="54" y="{y + 16}" class="pt">{x(pr["name"])}</text>'
-            f'<text x="54" y="{y + 30}" class="ps">{x(pr["tag"])}</text></g>'
+            f'<rect x="24" y="{y:.1f}" width="238" height="38" rx="10" fill="{PANEL}" stroke="{c}" stroke-opacity=".55"/>'
+            f'<circle cx="40" cy="{y + 19:.1f}" r="5" fill="{c}"/>'
+            f'<text x="54" y="{y + 16:.1f}" class="pt">{x(pr["name"])}</text>'
+            f'<text x="54" y="{y + 30:.1f}" class="ps">{x(pr["tag"])}</text></g>'
         )
     # skill nodes on the right, two columns
     snodes = {}
     for j, sk in enumerate(order):
-        col, row = j // per_col, j % per_col
-        sx = 560 + col * 150
-        sy = top + 8 + row * row_h
+        sx = 640
+        sy = top + 12 + j * row_h
         snodes[sk] = (sx, sy)
         r = 4 + skills[sk] * 1.3
         out.append(
@@ -195,7 +194,7 @@ def workmap(p: dict) -> tuple[str, str]:
             ex = sx - r - 2
             mid = (px + ex) / 2
             links.append(
-                f'<path class="ln" style="animation-delay:{200 + k * 25}ms" d="M{px} {py} C {mid:.0f} {py}, {mid:.0f} {sy}, {ex:.1f} {sy}" '
+                f'<path class="ln" style="animation-delay:{200 + k * 25}ms" d="M{px} {py:.1f} C {mid:.0f} {py:.1f}, {mid:.0f} {sy}, {ex:.1f} {sy}" '
                 f'fill="none" stroke="{c}" stroke-width="1.3" stroke-opacity=".5" pathLength="1"/>'
             )
             k += 1
