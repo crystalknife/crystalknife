@@ -104,10 +104,16 @@ def colour(key: str) -> str:
     return shade(FIGURES[name], lvl / (LEVELS - 1))
 
 
+def lift(c: str, k: float) -> str:
+    """Mix a colour toward white by k, so logos read brighter than the figure around them."""
+    r, g, b = hexrgb(c)
+    return rgbhex((r + (1 - r) * k, g + (1 - g) * k, b + (1 - b) * k))
+
+
 def shade(base: str, t: float) -> str:
     """The palette colour, dimmer in shadow (t = 0) and a touch brighter in full light (t = 1)."""
     h, l, s = colorsys.rgb_to_hls(*hexrgb(base))
-    return rgbhex(colorsys.hls_to_rgb(h, min(0.92, l * (0.58 + 0.62 * t)), s))
+    return rgbhex(colorsys.hls_to_rgb(h, min(0.93, l * (0.72 + 0.58 * t)), s))
 
 
 # Logos in the painting: box in the 1600 x 726 frame, how wide their strokes are (px), gain, and
@@ -186,7 +192,7 @@ def main() -> None:
         for c in range(cols):
             name = ORDER[region[r, c]]
             fig = name in FIGURES
-            t = np.clip((0.12 + 0.88 * fig_p[r, c]) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
+            t = np.clip((0.18 + 0.82 * fig_p[r, c] ** 0.8) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
             tm = t.mean()
             cand = np.argsort(np.abs(gmean - tm))[:10]
             err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
@@ -227,9 +233,9 @@ def main() -> None:
         for r in range(fr):
             line, lv = [], []
             for c in range(fc):
-                t = np.clip(pat[r, c] * 1.6, 0, 1) * dens
+                t = np.clip(pat[r, c] * 2.4, 0, 1) * dens
                 tm = t.mean()
-                if tm < 0.10 * dens:
+                if tm < 0.12 * dens:
                     line.append(' ')
                     lv.append('0')
                     continue
@@ -237,12 +243,12 @@ def main() -> None:
                 cand = cand[np.array([GLYPHS[i] != ' ' for i in cand])]
                 err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
                 line.append(GLYPHS[int(cand[err.argmin()])])
-                lv.append(str(min(LOGO_LEVELS - 1, int(pat[r, c].mean() * 1.6 * LOGO_LEVELS))))
+                lv.append(str(min(LOGO_LEVELS - 1, int(pat[r, c].mean() * 2.4 * LOGO_LEVELS))))
             flines.append(''.join(line))
             flv.append(''.join(lv))
         base = FIGURES[LOGO_FIGURE[name]]
         logos.append({'name': name, 'col': c0, 'row': r0, 'lines': flines, 'levels': flv,
-                      'palette': [shade(base, 0.75 + 0.25 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
+                      'palette': [lift(shade(base, 1.0), 0.25 + 0.35 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
 
     palette = sorted({k for row in keys for k in row})
     index = {k: i for i, k in enumerate(palette)}
