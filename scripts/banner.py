@@ -130,7 +130,7 @@ def ascii_banner(alt: str) -> str:
 
     classes = ''.join(f'.c{i}{{fill:{c}}}' for i, c in enumerate(pal))
     css = (
-        f'text {{ font-family: {mono}; font-size: {fs:.2f}px; white-space: pre; }}'
+        f'text {{ font-family: {mono}; font-size: {fs:.2f}px; font-weight: 700; white-space: pre; }}'
         + classes +
         f'.spark {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: spark 2.6s ease-in-out infinite; }}'
         f'.ring {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: ring 2.6s ease-out infinite; }}'
