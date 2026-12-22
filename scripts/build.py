@@ -24,8 +24,22 @@ MUTED = '#8b9a92'
 AMBER = '#e3a04a'
 YELLOW = '#f2c42b'
 SAGE = '#8fb5a2'
-MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
-SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+# Every card's text is set in Bebas Neue (SIL OFL, assets/fonts). SVGs shown as images can't load
+# web fonts, so a small subset of the font is embedded in each SVG by with_font().
+DISPLAY = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"
+MONO = DISPLAY
+SANS = DISPLAY
+FONT_FILE = ROOT / 'assets/fonts/BebasNeue-Regular.subset.woff2'
+
+
+def with_font(svg: str) -> str:
+    """Embed Bebas Neue in an SVG, right after its opening tag."""
+    import base64
+    data = base64.b64encode(FONT_FILE.read_bytes()).decode()
+    face = ("<style>@font-face { font-family: 'Bebas Neue'; font-weight: 400; "
+            f"src: url(data:font/woff2;base64,{data}) format('woff2'); }}</style>")
+    end = svg.index('>', svg.index('<svg')) + 1
+    return svg[:end] + face + svg[end:]
 
 REDUCED = '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }'
 
@@ -106,14 +120,14 @@ def workmap(p: dict) -> tuple[str, str]:
             )
             k += 1
     style = (
-        f'.pt {{ font: 600 12.5px {SANS}; fill: {INK}; }} .ps {{ font: 10.5px {MONO}; fill: {MUTED}; }}'
-        f'.st {{ font: 12px {SANS}; fill: {INK}; }} .sc {{ font: 700 8.5px {SANS}; fill: {AMBER}; }}'
+        f'.pt {{ font: 12.5px {SANS}; fill: {INK}; }} .ps {{ font: 10.5px {MONO}; fill: {MUTED}; }}'
+        f'.st {{ font: 12px {SANS}; fill: {INK}; }} .sc {{ font: 8.5px {SANS}; fill: {AMBER}; }}'
         '.pn, .sn { opacity: 0; animation: in .45s ease forwards; }'
         '.ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s ease forwards; }'
         '@keyframes in { to { opacity: 1; } } @keyframes draw { to { stroke-dashoffset: 0; } }'
     )
     body = (
-        f'<text x="24" y="34" font-family="{MONO}" font-size="12" font-weight="600" fill="{AMBER}">{x(m["title"])}</text>'
+        f'<text x="24" y="34" font-family="{MONO}" font-size="12" fill="{AMBER}">{x(m["title"])}</text>'
         f'<text x="24" y="54" font-family="{SANS}" font-size="11.5" fill="{MUTED}">Each line joins a project to a tool it uses. '
         'The number in a circle counts the projects that use it.</text>'
         + ''.join(links) + ''.join(out)
@@ -178,7 +192,7 @@ def heatmap(p: dict) -> tuple[str, str]:
         '.c { opacity: 0; animation: in .4s ease forwards; } @keyframes in { to { opacity: 1; } }'
     )
     body = (
-        f'<text x="24" y="26" font-family="{SANS}" font-size="13" font-weight="600" fill="{INK}">{x(headline)}</text>'
+        f'<text x="24" y="26" font-family="{SANS}" font-size="13" fill="{INK}">{x(headline)}</text>'
         f'<text x="{w - 24}" y="26" text-anchor="end" font-family="{MONO}" font-size="11" fill="{MUTED}">github.com/{x(p["handle"])}</text>'
         + ''.join(months) + days + ''.join(cells) + legend
     )
@@ -220,7 +234,7 @@ def toolbox(p: dict) -> tuple[str, str]:
         '.t { opacity: 0; animation: in .45s ease forwards; } @keyframes in { to { opacity: 1; } }'
     )
     body = (
-        f'<text x="24" y="30" font-family="{MONO}" font-size="12" font-weight="600" fill="{AMBER}">{x(p["toolbox_title"])}</text>'
+        f'<text x="24" y="30" font-family="{MONO}" font-size="12" fill="{AMBER}">{x(p["toolbox_title"])}</text>'
         + ''.join(tiles)
     )
     alt = p['toolbox_title'] + ': ' + ', '.join(icons[s]['title'] for s in slugs)
@@ -234,7 +248,7 @@ GLYPHS = {
              '<ellipse cx="0" cy="0" rx="3" ry="7" fill="none" stroke="currentColor" stroke-width="1.5"/>'
              '<line x1="-7" y1="0" x2="7" y2="0" stroke="currentColor" stroke-width="1.5"/>',
     'in': '<rect x="-7" y="-7" width="14" height="14" rx="3" fill="currentColor"/>'
-          f'<text x="0" y="4" text-anchor="middle" font-family="{SANS}" font-size="9" font-weight="700" fill="{BG}">in</text>',
+          f'<text x="0" y="4" text-anchor="middle" font-family="{SANS}" font-size="9" fill="{BG}">in</text>',
     'mail': '<rect x="-7.5" y="-5.5" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/>'
             '<path d="M-7 -4.5 L0 1 L7 -4.5" fill="none" stroke="currentColor" stroke-width="1.5"/>',
     'chart': '<rect x="-6" y="0" width="3" height="6" fill="currentColor"/><rect x="-1.5" y="-4" width="3" height="10" fill="currentColor"/>'
@@ -256,7 +270,7 @@ def button(b: dict) -> str:
         f'<path d="{shape}" fill="{BG}" stroke="{AMBER}" stroke-opacity=".55"/>'
         f'<line x1="{stub}" y1="7" x2="{stub}" y2="33" stroke="{AMBER}" stroke-opacity=".5" stroke-dasharray="2 3"/>'
         f'<g transform="translate({stub / 2 + 1},20)" color="{YELLOW}" style="color:{YELLOW}">{GLYPHS[b["icon"]]}</g>'
-        f'<text x="{stub + 12}" y="25" font-family="{SANS}" font-size="13" font-weight="600" fill="{INK}">{x(b["label"])}</text></svg>\n'
+        f'<text x="{stub + 12}" y="25" font-family="{SANS}" font-size="13" fill="{INK}">{x(b["label"])}</text></svg>\n'
     )
 
 
@@ -321,6 +335,8 @@ def main() -> None:
                           'carried on glowing ribbons; a spark pulses between their fingertips.')
         (SVG / 'banner.svg').write_text(banner.banner(alts['banner']))
         (SVG / 'plaque.svg').write_text(pl)
+    for f in SVG.glob('*.svg'):
+        f.write_text(with_font(f.read_text()))
     (ROOT / 'README.md').write_text(readme(p, alts))
     print('built', len(list(SVG.glob('*.svg'))), 'SVGs and README.md')
 

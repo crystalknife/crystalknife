@@ -200,28 +200,26 @@ def _plate(p: dict, w: int = 860, h: int = 150) -> tuple[str, str, str]:
     h_ = p['hero']
     n = len(h_['roles'])
     roles = ''.join(
-        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="{w / 2:g}" y="96" text-anchor="middle">{x(r)}</text>'
+        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="{w / 2:g}" y="98" text-anchor="middle">{x(r)}</text>'
         for i, r in enumerate(h_['roles'])
     )
-    serif = "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif"
-    mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
-    sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
+    serif = mono = sans = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
     css = (
-        f'.role {{ font: 600 17px {serif}; font-style: italic; fill: #f2c42b; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
+        f'.role {{ font: 22px {serif}; letter-spacing: 1.5px; fill: #f2c42b; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
         f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
         f'{100 / n:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}'
         '.dot { animation: pulse 2.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .3; } }'
     )
     status = h_['status']
-    pill_w = 30 + len(status) * 6.4
+    pill_w = 30 + len(status) * 5.6
     body = (
-        f'<text x="{w / 2:g}" y="32" text-anchor="middle" font-family="{mono}" font-size="10" letter-spacing="3" fill="#e3a04a">THE CREATION OF INTELLIGENCE</text>'
-        f'<text x="{w / 2:g}" y="66" text-anchor="middle" font-family="{serif}" font-size="30" font-weight="700" fill="#f1ead8">{x(p["name"])}</text>'
+        f'<text x="{w / 2:g}" y="32" text-anchor="middle" font-family="{mono}" font-size="14" letter-spacing="4" fill="#e3a04a">THE CREATION OF INTELLIGENCE</text>'
+        f'<text x="{w / 2:g}" y="72" text-anchor="middle" font-family="{serif}" font-size="44" letter-spacing="2" fill="#f1ead8">{x(p["name"])}</text>'
         + roles
         + f'<line x1="40" y1="{h - 46}" x2="{w - 40}" y2="{h - 46}" stroke="#e3a04a" stroke-opacity=".18"/>'
         f'<g transform="translate({w - 28 - pill_w:.0f},{h - 38})"><rect width="{pill_w:.0f}" height="24" rx="12" fill="#111815" stroke="#23302a"/>'
-        f'<circle class="dot" cx="14" cy="12" r="4" fill="#8fb5a2"/><text x="26" y="16" font-family="{sans}" font-size="11" fill="#e8ece9">{x(status)}</text></g>'
-        f'<text x="28" y="{h - 21}" font-family="{mono}" font-size="10" fill="#8b9a92">{x(p["website"])}</text>'
+        f'<circle class="dot" cx="14" cy="12" r="4" fill="#8fb5a2"/><text x="26" y="17" font-family="{sans}" font-size="14" letter-spacing=".5" fill="#e8ece9">{x(status)}</text></g>'
+        f'<text x="28" y="{h - 21}" font-family="{mono}" font-size="14" letter-spacing="1" fill="#8b9a92">{x(p["website"])}</text>'
     )
     alt = f'{p["name"]}: ' + ', '.join(h_['roles']) + '. ' + status
     return css, body, alt
