@@ -91,11 +91,12 @@ def banner(alt: str) -> str:
     )
 
 
-def ascii_banner(alt: str) -> str:
-    """The same painting as coloured ASCII art, read from assets/creation-ascii.json.
+def ascii_banner(p: dict) -> tuple[str, str]:
+    """The painting as coloured ASCII art with the name plate built in, from assets/creation-ascii.json.
 
-    scripts/ascii_banner.py makes that JSON from the painting. Each figure has its own colour;
-    the spark between the fingertips still pulses for viewers who allow motion.
+    scripts/ascii_banner.py makes that JSON from the painting. Each figure has its own colour, the
+    AI logos are laid over the art and glow softly, the spark between the fingertips pulses, and
+    the name plate (title, name, cycling roles, status) sits under the art in the same frame.
     """
     import json
 
@@ -103,61 +104,105 @@ def ascii_banner(alt: str) -> str:
     cols, rows, pal = d['cols'], d['rows'], d['palette']
     art_w, art_h = 1600, 726            # the painting's own frame
     pad = 24
-    w, h = art_w + 2 * pad, art_h + 2 * pad
+    k = (art_w + 2 * pad) / 860         # the plate was designed 860 wide
+    plate_h = round(132 * k)
+    w, h = art_w + 2 * pad, art_h + 2 * pad + plate_h
     lh = art_h / rows
     fs = lh / 1.12
     mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace"
     scale = art_w / SRC_W
     sx, sy = pad + SPARK[0] * scale, pad + SPARK[1] * scale
 
-    out = []
+    lines = []
     for r, (line, codes) in enumerate(zip(d['lines'], d['colours'])):
         idx = [int(codes[i:i + 2], 36) for i in range(0, len(codes), 2)]
         runs, cur, buf = [], None, ''
-        for ch, k in zip(line, idx):
+        for ch, c in zip(line, idx):
             if ch == ' ' and cur is not None:   # spaces take whatever colour is running
                 buf += ch
                 continue
-            if k != cur and buf:
+            if c != cur and buf:
                 runs.append((cur, buf))
                 buf = ''
-            cur = k
+            cur = c
             buf += ch
         if buf:
             runs.append((cur, buf))
-        spans = ''.join(x(t) if k is None else f'<tspan class="c{k}">{x(t)}</tspan>' for k, t in runs)
-        out.append(f'<text x="{pad}" y="{pad + (r + 0.82) * lh:.2f}" textLength="{art_w}" lengthAdjust="spacing">{spans}</text>')
+        spans = ''.join(x(t) if c is None else f'<tspan class="c{c}">{x(t)}</tspan>' for c, t in runs)
+        lines.append(f'<text x="{pad}" y="{pad + (r + 0.82) * lh:.2f}" textLength="{art_w}" lengthAdjust="spacing">{spans}</text>')
 
+    # Logos: half-size characters on cells the generator cleared for them.
+    fcw, fch = art_w / cols / 2, lh / 2
+    logo_css, logos = '', []
+    for i, lg in enumerate(d['logos']):
+        logo_css += ''.join(f'.l{i}{j}{{fill:{c}}}' for j, c in enumerate(lg['palette']))
+        rows_svg = []
+        for r, (line, lv) in enumerate(zip(lg['lines'], lg['levels'])):
+            if not line.strip():
+                continue
+            runs, cur, buf = [], None, ''
+            for ch, v in zip(line, lv):
+                if ch == ' ' and cur is not None:
+                    buf += ch
+                    continue
+                if v != cur and buf:
+                    runs.append((cur, buf))
+                    buf = ''
+                cur = v
+                buf += ch
+            if buf:
+                runs.append((cur, buf))
+            spans = ''.join(x(t) if v is None else f'<tspan class="l{i}{v}">{x(t)}</tspan>' for v, t in runs)
+            rows_svg.append(f'<text x="{pad + lg["col"] * fcw:.2f}" y="{pad + (lg["row"] + r + 0.82) * fch:.2f}" '
+                            f'textLength="{len(line) * fcw:.2f}" lengthAdjust="spacing">{spans}</text>')
+        logos.append(f'<g class="logo" style="animation-delay:{i * 1.3:.1f}s">{"".join(rows_svg)}</g>')
+    logos = '<g class="art logos" xml:space="preserve">' + ''.join(logos) + '</g>'
+
+    plate_css, plate_body, alt_plate = _plate(p)
     classes = ''.join(f'.c{i}{{fill:{c}}}' for i, c in enumerate(pal))
     css = (
-        f'text {{ font-family: {mono}; font-size: {fs:.2f}px; font-weight: 700; white-space: pre; }}'
-        + classes +
-        f'.spark {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: spark 2.6s ease-in-out infinite; }}'
+        f'.art text {{ font-family: {mono}; font-size: {fs:.2f}px; font-weight: 700; white-space: pre; }}'
+        f'.logos text {{ font-size: {fs / 2:.2f}px; }}'
+        + classes + logo_css +
+        '.logo { filter: url(#glow); animation: logo 7.8s ease-in-out infinite; }'
+        '@keyframes logo { 0%, 100% { opacity: .88; } 50% { opacity: 1; } }'
+        f'.spark {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: spark 2.6s ease-in-out infinite; mix-blend-mode: screen; }}'
         f'.ring {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: ring 2.6s ease-out infinite; }}'
-        '@keyframes spark { 0%, 100% { opacity: .45; transform: scale(.8); } 50% { opacity: .95; transform: scale(1.2); } }'
-        '@keyframes ring { 0% { opacity: .7; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.7); } }'
-        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .ring { opacity: 0; } }'
+        '@keyframes spark { 0%, 100% { opacity: .55; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.25); } }'
+        '@keyframes ring { 0% { opacity: .8; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.6); } }'
+        + plate_css +
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .ring { opacity: 0; } .role:first-of-type { opacity: 1; } }'
     )
-    return (
+    alt = ('A coloured ASCII-art copy of my Creation of Adam-style painting: a curly-haired young man with headphones '
+           'and a laptop, drawn in gold, reaches toward four robed women who stand for modern AI, drawn in red, green, '
+           'blue and violet, with their logos drawn in finer characters; a spark pulses between their fingertips. Below it: ' + alt_plate)
+    plate_y = art_h + 2 * pad
+    svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{round(860 * h / w)}" viewBox="0 0 {w} {h}" '
         f'role="img" aria-label="{x(alt)}"><title>{x(alt)}</title><style>{css}</style>'
-        '<defs><radialGradient id="spk"><stop offset="0" stop-color="#fff6d6"/><stop offset=".3" stop-color="#ffc640" stop-opacity=".8"/>'
-        '<stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient></defs>'
-        f'<rect width="{w}" height="{h}" rx="28" fill="{d["paper"]}"/>'
-        '<g xml:space="preserve">' + ''.join(out) + '</g>'
-        f'<circle class="ring" cx="{sx:.1f}" cy="{sy:.1f}" r="22" fill="none" stroke="#e39a1a" stroke-width="2"/>'
-        f'<circle class="spark" cx="{sx:.1f}" cy="{sy:.1f}" r="30" fill="url(#spk)"/>'
-        f'<rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="27" fill="none" stroke="#e3a04a" stroke-opacity=".55" stroke-width="3"/>'
+        '<defs><radialGradient id="spk"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff1b0" stop-opacity=".95"/>'
+        '<stop offset=".6" stop-color="#ffcf5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>'
+        '<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+        f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="{14 * k:.0f}" fill="{d["paper"]}" stroke="#e3a04a" stroke-opacity=".45" stroke-width="2"/>'
+        f'<rect x="{8 * k:.0f}" y="{8 * k:.0f}" width="{w - 16 * k:.0f}" height="{h - 16 * k:.0f}" rx="{9 * k:.0f}" fill="none" stroke="#e3a04a" stroke-opacity=".18" stroke-width="2"/>'
+        '<g class="art" xml:space="preserve">' + ''.join(lines) + '</g>'
+        + logos +
+        f'<circle class="ring" cx="{sx:.1f}" cy="{sy:.1f}" r="24" fill="none" stroke="#fff3c4" stroke-width="2"/>'
+        f'<circle class="spark" cx="{sx:.1f}" cy="{sy:.1f}" r="36" fill="url(#spk)"/>'
+        f'<line x1="{40 * k:.0f}" y1="{plate_y - 2}" x2="{w - 40 * k:.0f}" y2="{plate_y - 2}" stroke="#e3a04a" stroke-opacity=".22" stroke-width="2"/>'
+        f'<g transform="translate(0 {plate_y - 14 * k:.1f}) scale({k:.4f})">{plate_body}</g>'
         '</svg>\n'
     )
+    return svg, alt
 
 
-def plaque(p: dict) -> tuple[str, str]:
+def _plate(p: dict, w: int = 860, h: int = 150) -> tuple[str, str, str]:
+    """The name plate's CSS, its contents (without a frame) and its alt text, drawn w x h."""
     h_ = p['hero']
-    w, h = 860, 150
     n = len(h_['roles'])
     roles = ''.join(
-        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="430" y="96" text-anchor="middle">{x(r)}</text>'
+        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="{w / 2:g}" y="96" text-anchor="middle">{x(r)}</text>'
         for i, r in enumerate(h_['roles'])
     )
     serif = "Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif"
@@ -168,15 +213,12 @@ def plaque(p: dict) -> tuple[str, str]:
         f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
         f'{100 / n:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}'
         '.dot { animation: pulse 2.2s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .3; } }'
-        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .role:first-of-type { opacity: 1; } }'
     )
     status = h_['status']
     pill_w = 30 + len(status) * 6.4
     body = (
-        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="#0b0f0d" stroke="#e3a04a" stroke-opacity=".45"/>'
-        f'<rect x="8" y="8" width="{w - 16}" height="{h - 16}" rx="9" fill="none" stroke="#e3a04a" stroke-opacity=".18"/>'
-        f'<text x="430" y="32" text-anchor="middle" font-family="{mono}" font-size="10" letter-spacing="3" fill="#e3a04a">THE CREATION OF INTELLIGENCE</text>'
-        f'<text x="430" y="66" text-anchor="middle" font-family="{serif}" font-size="30" font-weight="700" fill="#f1ead8">{x(p["name"])}</text>'
+        f'<text x="{w / 2:g}" y="32" text-anchor="middle" font-family="{mono}" font-size="10" letter-spacing="3" fill="#e3a04a">THE CREATION OF INTELLIGENCE</text>'
+        f'<text x="{w / 2:g}" y="66" text-anchor="middle" font-family="{serif}" font-size="30" font-weight="700" fill="#f1ead8">{x(p["name"])}</text>'
         + roles
         + f'<line x1="40" y1="{h - 46}" x2="{w - 40}" y2="{h - 46}" stroke="#e3a04a" stroke-opacity=".18"/>'
         f'<g transform="translate({w - 28 - pill_w:.0f},{h - 38})"><rect width="{pill_w:.0f}" height="24" rx="12" fill="#111815" stroke="#23302a"/>'
@@ -184,6 +226,18 @@ def plaque(p: dict) -> tuple[str, str]:
         f'<text x="28" y="{h - 21}" font-family="{mono}" font-size="10" fill="#8b9a92">{x(p["website"])}</text>'
     )
     alt = f'{p["name"]}: ' + ', '.join(h_['roles']) + '. ' + status
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
-           f'<title>{x(alt)}</title><style>{css}</style>{body}</svg>\n')
-    return svg, alt
+    return css, body, alt
+
+
+def plaque(p: dict) -> tuple[str, str]:
+    """The name plate on its own, used under the painting banner."""
+    w, h = 860, 150
+    css, inner, alt = _plate(p, w, h)
+    css += '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .role:first-of-type { opacity: 1; } }'
+    body = (
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="#0b0f0d" stroke="#e3a04a" stroke-opacity=".45"/>'
+        f'<rect x="8" y="8" width="{w - 16}" height="{h - 16}" rx="9" fill="none" stroke="#e3a04a" stroke-opacity=".18"/>'
+        + inner
+    )
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
+            f'<title>{x(alt)}</title><style>{css}</style>{body}</svg>\n'), alt

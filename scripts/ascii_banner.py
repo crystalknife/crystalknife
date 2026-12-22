@@ -9,22 +9,27 @@ nothing beyond the standard library. Needs Pillow and NumPy:
 How it works
 - Every character cell is matched to the ASCII glyph whose shape best fits that patch of the
   painting (density first, then shape), so outlines like arms, faces and drapery survive.
-- Ink goes where the painting is dark, the way a pencil copy on paper would, so the plaster
-  background stays blank and the figures come forward.
+- It sits on the same near-black as the rest of the README. Inside the figures, characters get
+  denser and brighter where the painting is lit (skin, robes, ribbons); the plaster wall stays
+  empty and the dark cloak and hill show only as a faint texture, so the figures come forward.
+- The AI logos (and the stickers on the laptop) are too fine for the main grid, so each one is
+  drawn again in characters half the size, in its figure's colour, on cells cleared for it.
 - Each figure gets its own colour: the boy (me) and the four AI women. Lightness inside a
-  figure follows the painting's light and shade. Everything else (sky, hill, the red cloak,
-  ribbons) keeps a muted version of the painting's own colour.
+  figure follows the painting's light and shade. Everything else keeps a dim version of the
+  painting's own colour.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import colorsys
 import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'assets/creation.jpg'
@@ -55,16 +60,17 @@ REGIONS = [
 ]
 ORDER = ['bg', 'cloak', 'chatgpt', 'code', 'copilot', 'claude', 'boy']
 # One colour per figure, chosen to stay apart from each other on the parchment.
+# One colour per figure, taken from the README's own palette (scripts/build.py) so the banner
+# matches the work map, buttons and activity map.
 FIGURES = {
-    'boy': '#e0a000',       # gold: me, with the headphones and the laptop
-    'claude': '#ec3d1c',    # vermilion: the woman in front with the star on her sash
-    'chatgpt': '#0ea371',   # emerald: the woman in green under the knot
-    'code': '#2563eb',      # royal blue: the woman in blue under the code brackets
-    'copilot': '#a21cf0',   # violet: the golden-haired woman on the purple drape
+    'boy': '#f2c42b',       # yellow: me, with the headphones and the laptop
+    'claude': '#ff8a1f',    # orange: the woman in front with the star on her sash
+    'chatgpt': '#8fb5a2',   # sage: the woman in green under the knot
+    'code': '#7fb8e6',      # sky: the woman in blue under the code brackets
+    'copilot': '#d68fd6',   # orchid: the golden-haired woman on the purple drape
 }
 LEVELS = 8
-BG_INK = 0.38   # how much ink the background gets, so the figures stay in front
-BG_L = 0.50
+BG_INK = 0.42   # how much ink the background gets, so the figures stay in front
 ASPECT = 0.6 / 1.12        # glyph advance / line height, matches the SVG
 GLYPHS = [chr(i) for i in range(32, 127) if chr(i) not in '`"\'&<>']
 
@@ -93,10 +99,51 @@ def rgbhex(c) -> str:
 def colour(key: str) -> str:
     if key.startswith('bg'):
         h, l, s = colorsys.rgb_to_hls(*hexrgb('#' + key[2:]))
-        return rgbhex(colorsys.hls_to_rgb(h, BG_L + l * 0.22, s * 0.35))
+        return rgbhex(colorsys.hls_to_rgb(h, 0.20 + l * 0.14, min(1, s * 0.7)))
     name, lvl = key[:-1], int(key[-1])
-    h, _l, _s = colorsys.rgb_to_hls(*hexrgb(FIGURES[name]))
-    return rgbhex(colorsys.hls_to_rgb(h, 0.50 - 0.26 * lvl / (LEVELS - 1), 1.0))
+    return shade(FIGURES[name], lvl / (LEVELS - 1))
+
+
+def shade(base: str, t: float) -> str:
+    """The palette colour, dimmer in shadow (t = 0) and a touch brighter in full light (t = 1)."""
+    h, l, s = colorsys.rgb_to_hls(*hexrgb(base))
+    return rgbhex(colorsys.hls_to_rgb(h, min(0.92, l * (0.58 + 0.62 * t)), s))
+
+
+# Logos in the painting: box in the 1600 x 726 frame, how wide their strokes are (px), gain, and
+# an oval fade (0 = none) that drops the swirls around them.
+LOGOS = {
+    'openai': ((1025, 40, 1135, 150), 15, 3.2, 0.06),
+    'code': ((1365, 135, 1480, 205), 11, 3.0, 0.0),
+    'claude': ((947, 312, 1013, 378), 9, 3.0, 0.08),
+    'copilot': ((1430, 390, 1545, 490), 41, 2.2, 0.08),
+    'laptop': ((88, 592, 258, 698), 15, 2.6, 0.0),
+}
+
+
+def logo_alpha(im: Image.Image, box, stroke: int, gain: float, oval: float) -> np.ndarray:
+    """How strongly each pixel of the box belongs to the logo's bright strokes (0..1), at 3x."""
+    s = 3
+    c = im.crop(box)
+    c = c.resize((c.width * s, c.height * s), Image.LANCZOS)
+    lum = c.convert('L')
+    k = stroke * s | 1
+    opened = lum.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k))
+    a = np.clip((np.asarray(ImageChops.subtract(lum, opened)).astype(float) / 255 - 0.06) * gain, 0, 1)
+    if stroke > 30:   # a filled, colourful mark: keep what is bright and saturated
+        hsv = np.asarray(c.convert('HSV')).astype(float) / 255
+        a = np.clip(a * 0.4 + np.clip((hsv[..., 1] * hsv[..., 2] - 0.35) * 2.5, 0, 1), 0, 1)
+    if oval:
+        m = Image.new('L', c.size, 0)
+        w, h = c.size
+        ImageDraw.Draw(m).ellipse((w * oval, h * oval, w * (1 - oval), h * (1 - oval)), fill=255)
+        a = a * np.asarray(m.filter(ImageFilter.GaussianBlur(w * 0.05))).astype(float) / 255
+    return a
+
+
+# Which figure's colour each logo takes.
+LOGO_FIGURE = {'openai': 'chatgpt', 'code': 'code', 'claude': 'claude', 'copilot': 'copilot', 'laptop': 'boy'}
+LOGO_LEVELS = 4
 
 
 def main() -> None:
@@ -121,13 +168,13 @@ def main() -> None:
         draw.polygon(poly, fill=ORDER.index(name))
     region = np.asarray(mask.resize((cols, rows), Image.NEAREST))
 
-    # Figures: local contrast so faces and hands keep their shading.
+    # Figures: local contrast so faces and hands keep their shading; lit = more ink.
     fig_l = im.convert('L').filter(ImageFilter.UnsharpMask(radius=18, percent=150, threshold=0))
-    fig_ink = 1 - np.asarray(fig_l.resize((cols * gw, rows * gh), Image.LANCZOS)).astype(float) / 255
-    fig_cell = 1 - np.asarray(fig_l.resize((cols, rows), Image.BOX)).astype(float) / 255
-    # Background: softened so the plaster's cracks and grain don't turn into noise.
+    fig_ink = np.asarray(fig_l.resize((cols * gw, rows * gh), Image.LANCZOS)).astype(float) / 255
+    fig_cell = np.asarray(fig_l.resize((cols, rows), Image.BOX)).astype(float) / 255
+    # Background: softened; only the darker cloak and hill get a little ink, the plaster none.
     bg_l = np.asarray(im.convert('L').filter(ImageFilter.GaussianBlur(3)).resize((cols * gw, rows * gh), Image.LANCZOS)).astype(float) / 255
-    bg_ink = np.clip(((1 - np.clip((bg_l - 0.78) * 1.5 + 0.78, 0, 1)) - 0.22) / 0.78, 0, 1)
+    bg_ink = np.clip((0.70 - bg_l) / 0.55, 0, 1)
     rgb = np.asarray(im.resize((cols, rows), Image.BOX)).astype(float) / 255
 
     fig_p = fig_ink.reshape(rows, gh, cols, gw).transpose(0, 2, 1, 3).reshape(rows, cols, -1)
@@ -139,7 +186,7 @@ def main() -> None:
         for c in range(cols):
             name = ORDER[region[r, c]]
             fig = name in FIGURES
-            t = np.clip((0.16 + 0.84 * fig_p[r, c]) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
+            t = np.clip((0.12 + 0.88 * fig_p[r, c]) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
             tm = t.mean()
             cand = np.argsort(np.abs(gmean - tm))[:10]
             err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
@@ -152,15 +199,61 @@ def main() -> None:
         lines.append(''.join(line))
         keys.append(krow)
 
+    # Logos: clear the main grid under them, then draw them in half-size characters.
+    cw, chh = w / cols, h / rows
+    fcw, fch = cw / 2, chh / 2
+    logos = []
+    for name, (box, stroke, gain, oval) in LOGOS.items():
+        x0, y0, x1, y1 = box
+        al = logo_alpha(im, box, stroke, gain, oval)
+        alim = Image.fromarray((al * 255).astype('uint8'))
+        # clear main cells that a stroke (grown a little) touches
+        grown = alim.filter(ImageFilter.MaxFilter(3 * 7))
+        full = Image.new('L', (w, h), 0)
+        full.paste(grown.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
+        clear = np.asarray(full.resize((cols, rows), Image.BOX)).astype(float) / 255
+        for r, c in zip(*np.nonzero(clear > 0.04)):
+            lines[r] = lines[r][:c] + ' ' + lines[r][c + 1:]
+        # fine grid covering the box
+        c0, c1 = int(x0 // fcw), int(-(-x1 // fcw))
+        r0, r1 = int(y0 // fch), int(-(-y1 // fch))
+        fc, fr = c1 - c0, r1 - r0
+        canvas = Image.new('L', (w * 3, h * 3), 0)
+        canvas.paste(alim, (x0 * 3, y0 * 3))
+        crop = canvas.crop((round(c0 * fcw * 3), round(r0 * fch * 3), round(c1 * fcw * 3), round(r1 * fch * 3)))
+        big = np.asarray(crop.resize((fc * gw, fr * gh), Image.LANCZOS)).astype(float) / 255
+        pat = big.reshape(fr, gh, fc, gw).transpose(0, 2, 1, 3).reshape(fr, fc, -1)
+        flines, flv = [], []
+        for r in range(fr):
+            line, lv = [], []
+            for c in range(fc):
+                t = np.clip(pat[r, c] * 1.6, 0, 1) * dens
+                tm = t.mean()
+                if tm < 0.10 * dens:
+                    line.append(' ')
+                    lv.append('0')
+                    continue
+                cand = np.argsort(np.abs(gmean - tm))[:10]
+                cand = cand[np.array([GLYPHS[i] != ' ' for i in cand])]
+                err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
+                line.append(GLYPHS[int(cand[err.argmin()])])
+                lv.append(str(min(LOGO_LEVELS - 1, int(pat[r, c].mean() * 1.6 * LOGO_LEVELS))))
+            flines.append(''.join(line))
+            flv.append(''.join(lv))
+        base = FIGURES[LOGO_FIGURE[name]]
+        logos.append({'name': name, 'col': c0, 'row': r0, 'lines': flines, 'levels': flv,
+                      'palette': [shade(base, 0.75 + 0.25 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
+
     palette = sorted({k for row in keys for k in row})
     index = {k: i for i, k in enumerate(palette)}
     data = {
         'source': 'assets/creation.jpg',
         'cols': cols,
         'rows': rows,
-        'paper': '#f4ecda',
+        'paper': '#0b0f0d',
         'palette': [colour(k) for k in palette],
         'figures': {k: v for k, v in FIGURES.items()},
+        'logos': logos,   # half-size grids: col/row in half cells from the top left
         'lines': lines,
         # one palette index per character, as base-36 pairs per row
         'colours': [''.join(np.base_repr(index[k], 36).rjust(2, '0') for k in row) for row in keys],
