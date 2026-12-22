@@ -70,7 +70,7 @@ FIGURES = {
     'copilot': '#d68fd6',   # orchid: the golden-haired woman on the purple drape
 }
 LEVELS = 8
-BG_INK = 0.42   # how much ink the background gets, so the figures stay in front
+BG_INK = 0.34   # how much ink the background gets, so the figures stay in front
 ASPECT = 0.6 / 1.12        # glyph advance / line height, matches the SVG
 GLYPHS = [chr(i) for i in range(32, 127) if chr(i) not in '`"\'&<>']
 
@@ -113,7 +113,7 @@ def lift(c: str, k: float) -> str:
 def shade(base: str, t: float) -> str:
     """The palette colour, dimmer in shadow (t = 0) and a touch brighter in full light (t = 1)."""
     h, l, s = colorsys.rgb_to_hls(*hexrgb(base))
-    return rgbhex(colorsys.hls_to_rgb(h, min(0.93, l * (0.72 + 0.58 * t)), s))
+    return rgbhex(colorsys.hls_to_rgb(h, min(0.94, l * (0.88 + 0.45 * t)), s))
 
 
 # Logos in the painting: box in the 1600 x 726 frame, how wide their strokes are (px), gain, and
@@ -192,7 +192,7 @@ def main() -> None:
         for c in range(cols):
             name = ORDER[region[r, c]]
             fig = name in FIGURES
-            t = np.clip((0.18 + 0.82 * fig_p[r, c] ** 0.8) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
+            t = np.clip((0.26 + 0.74 * fig_p[r, c] ** 0.75) * dens if fig else bg_p[r, c] * dens * BG_INK, 0, 1)
             tm = t.mean()
             cand = np.argsort(np.abs(gmean - tm))[:10]
             err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
@@ -248,7 +248,7 @@ def main() -> None:
             flv.append(''.join(lv))
         base = FIGURES[LOGO_FIGURE[name]]
         logos.append({'name': name, 'col': c0, 'row': r0, 'lines': flines, 'levels': flv,
-                      'palette': [lift(shade(base, 1.0), 0.25 + 0.35 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
+                      'palette': [lift(shade(base, 1.0), 0.05 + 0.20 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
 
     palette = sorted({k for row in keys for k in row})
     index = {k: i for i, k in enumerate(palette)}
