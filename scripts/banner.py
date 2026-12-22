@@ -174,8 +174,8 @@ def ascii_banner(p: dict) -> tuple[str, str]:
         '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .ring { opacity: 0; } .role:first-of-type { opacity: 1; } }'
     )
     alt = ('A coloured ASCII-art copy of my Creation of Adam-style painting: a curly-haired young man with headphones '
-           'and a laptop, drawn in gold, reaches toward four robed women who stand for modern AI, drawn in red, green, '
-           'blue and violet, with their logos drawn in finer characters; a spark pulses between their fingertips. Below it: ' + alt_plate)
+           'and a laptop, drawn in yellow, reaches toward four robed women who stand for modern AI, drawn in orange, sage, '
+           'sky blue and orchid, with their logos drawn in finer characters; a spark pulses between their fingertips. Below it: ' + alt_plate)
     plate_y = art_h + 2 * pad
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{round(860 * h / w)}" viewBox="0 0 {w} {h}" '
