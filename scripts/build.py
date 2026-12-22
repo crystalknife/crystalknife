@@ -313,10 +313,17 @@ def main() -> None:
     pl, pl_alt = banner.plaque(p)
     (SVG / 'plaque.svg').write_text(pl)
     alts['plaque'] = pl_alt
-    alts['banner'] = ('A Renaissance-style painting in the manner of The Creation of Adam: a curly-haired young man '
-                      'with headphones, a smartwatch and a laptop reaches toward robed women who stand for modern AI, '
-                      'carried on glowing ribbons; a spark pulses between their fingertips.')
-    (SVG / 'banner.svg').write_text(banner.banner(alts['banner']))
+    if p.get('banner_style', 'painting') == 'ascii':
+        # "painting" in profile.json switches back to the animated painting.
+        alts['banner'] = ('A coloured ASCII-art copy of my Creation of Adam-style painting: a curly-haired young man '
+                          'with headphones and a laptop, drawn in gold, reaches toward four robed women who stand for '
+                          'modern AI, drawn in red, green, blue and violet; a spark pulses between their fingertips.')
+        (SVG / 'banner.svg').write_text(banner.ascii_banner(alts['banner']))
+    else:
+        alts['banner'] = ('A Renaissance-style painting in the manner of The Creation of Adam: a curly-haired young man '
+                          'with headphones, a smartwatch and a laptop reaches toward robed women who stand for modern AI, '
+                          'carried on glowing ribbons; a spark pulses between their fingertips.')
+        (SVG / 'banner.svg').write_text(banner.banner(alts['banner']))
     (ROOT / 'README.md').write_text(readme(p, alts))
     print('built', len(list(SVG.glob('*.svg'))), 'SVGs and README.md')
 

@@ -1,4 +1,7 @@
-"""Builds the animated banner (svg/banner.svg) and the title plate under it (svg/plaque.svg).
+"""Builds the banner (svg/banner.svg) and the title plate under it (svg/plaque.svg).
+
+profile.json "banner_style" picks the banner: "ascii" draws the painting as coloured ASCII art
+(ascii_banner, from assets/creation-ascii.json), "painting" uses the painting itself (banner).
 
 The banner is my own Creation of Adam artwork (assets/creation.jpg), embedded in an SVG with
 light animation on top: a spark between the fingertips, glowing icons, a slow drift and a
@@ -84,6 +87,67 @@ def banner(alt: str) -> str:
         f'<path d="M{sx} {sy - 26} L {sx} {sy + 26} M{sx - 26} {sy} L {sx + 26} {sy}" stroke="#fffbe8" stroke-width="2" stroke-linecap="round" opacity=".8"/></g>'
         '</g>'
         f'<rect x="1.5" y="1.5" width="{SRC_W - 3}" height="{SRC_H - 3}" rx="27" fill="none" stroke="#e3a04a" stroke-opacity=".45" stroke-width="3"/>'
+        '</svg>\n'
+    )
+
+
+def ascii_banner(alt: str) -> str:
+    """The same painting as coloured ASCII art, read from assets/creation-ascii.json.
+
+    scripts/ascii_banner.py makes that JSON from the painting. Each figure has its own colour;
+    the spark between the fingertips still pulses for viewers who allow motion.
+    """
+    import json
+
+    d = json.loads((ROOT / 'assets/creation-ascii.json').read_text())
+    cols, rows, pal = d['cols'], d['rows'], d['palette']
+    art_w, art_h = 1600, 726            # the painting's own frame
+    pad = 24
+    w, h = art_w + 2 * pad, art_h + 2 * pad
+    lh = art_h / rows
+    fs = lh / 1.12
+    mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace"
+    scale = art_w / SRC_W
+    sx, sy = pad + SPARK[0] * scale, pad + SPARK[1] * scale
+
+    out = []
+    for r, (line, codes) in enumerate(zip(d['lines'], d['colours'])):
+        idx = [int(codes[i:i + 2], 36) for i in range(0, len(codes), 2)]
+        runs, cur, buf = [], None, ''
+        for ch, k in zip(line, idx):
+            if ch == ' ' and cur is not None:   # spaces take whatever colour is running
+                buf += ch
+                continue
+            if k != cur and buf:
+                runs.append((cur, buf))
+                buf = ''
+            cur = k
+            buf += ch
+        if buf:
+            runs.append((cur, buf))
+        spans = ''.join(x(t) if k is None else f'<tspan class="c{k}">{x(t)}</tspan>' for k, t in runs)
+        out.append(f'<text x="{pad}" y="{pad + (r + 0.82) * lh:.2f}" textLength="{art_w}" lengthAdjust="spacing">{spans}</text>')
+
+    classes = ''.join(f'.c{i}{{fill:{c}}}' for i, c in enumerate(pal))
+    css = (
+        f'text {{ font-family: {mono}; font-size: {fs:.2f}px; white-space: pre; }}'
+        + classes +
+        f'.spark {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: spark 2.6s ease-in-out infinite; }}'
+        f'.ring {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: ring 2.6s ease-out infinite; }}'
+        '@keyframes spark { 0%, 100% { opacity: .45; transform: scale(.8); } 50% { opacity: .95; transform: scale(1.2); } }'
+        '@keyframes ring { 0% { opacity: .7; transform: scale(.2); } 100% { opacity: 0; transform: scale(1.7); } }'
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .ring { opacity: 0; } }'
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{round(860 * h / w)}" viewBox="0 0 {w} {h}" '
+        f'role="img" aria-label="{x(alt)}"><title>{x(alt)}</title><style>{css}</style>'
+        '<defs><radialGradient id="spk"><stop offset="0" stop-color="#fff6d6"/><stop offset=".3" stop-color="#ffc640" stop-opacity=".8"/>'
+        '<stop offset="1" stop-color="#ffb000" stop-opacity="0"/></radialGradient></defs>'
+        f'<rect width="{w}" height="{h}" rx="28" fill="{d["paper"]}"/>'
+        '<g xml:space="preserve">' + ''.join(out) + '</g>'
+        f'<circle class="ring" cx="{sx:.1f}" cy="{sy:.1f}" r="22" fill="none" stroke="#e39a1a" stroke-width="2"/>'
+        f'<circle class="spark" cx="{sx:.1f}" cy="{sy:.1f}" r="30" fill="url(#spk)"/>'
+        f'<rect x="1.5" y="1.5" width="{w - 3}" height="{h - 3}" rx="27" fill="none" stroke="#e3a04a" stroke-opacity=".55" stroke-width="3"/>'
         '</svg>\n'
     )
 
