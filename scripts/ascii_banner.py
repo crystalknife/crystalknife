@@ -1,9 +1,9 @@
 """Turns assets/creation.jpg into coloured ASCII art and saves it as assets/creation-ascii.json.
 
 Run this by hand when the painting changes; the daily build only reads the JSON, so CI needs
-nothing beyond the standard library. Needs Pillow and NumPy:
+nothing beyond the standard library. Needs Pillow, NumPy and OpenCV:
 
-    python -m pip install pillow numpy
+    python -m pip install pillow numpy opencv-python-headless
     python scripts/ascii_banner.py            # optional: --cols 280 --font path/to/mono.ttf
 
 How it works
@@ -12,8 +12,10 @@ How it works
 - It sits on the same near-black as the rest of the README. Inside the figures, characters get
   denser and brighter where the painting is lit (skin, robes, ribbons); the plaster wall stays
   empty and the dark cloak and hill show only as a faint texture, so the figures come forward.
-- The AI logos (and the stickers on the laptop) are too fine for the main grid, so each one is
-  drawn again in characters half the size, in its figure's colour, on cells cleared for it.
+- Each figure is cut out of the painting (GrabCut, seeded by the rough outlines below), which
+  decides its colour cell by cell, and its silhouette is saved as an outline drawn over the art.
+- The AI logos (and the stickers on the laptop) stay as they are in the painting: cut out with
+  their background removed and laid over cells cleared for them.
 - Each figure gets its own colour: the boy (me) and the four AI women. Lightness inside a
   figure follows the painting's light and shade. Everything else keeps a dim version of the
   painting's own colour.
@@ -28,6 +30,7 @@ import colorsys
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -147,9 +150,80 @@ def logo_alpha(im: Image.Image, box, stroke: int, gain: float, oval: float) -> n
     return a
 
 
-# Which figure's colour each logo takes.
-LOGO_FIGURE = {'openai': 'chatgpt', 'code': 'code', 'claude': 'claude', 'copilot': 'copilot', 'laptop': 'boy'}
-LOGO_LEVELS = 4
+def logo_png(im: Image.Image, box, alpha: np.ndarray) -> str:
+    """The logo in its own colours, background transparent, as a base64 PNG at 1.5x."""
+    c = im.crop(box)
+    c = c.resize((c.width * 3, c.height * 3), Image.LANCZOS)
+    rgb = np.clip(np.asarray(c).astype(float) / 255 * 1.3 + 0.05, 0, 1)
+    rgb[alpha < 0.02] = 0                       # empty pixels compress to nothing
+    out = Image.fromarray((np.dstack([rgb, alpha]) * 255).astype('uint8'), 'RGBA')
+    out = out.resize((round(c.width / 3 * 1.5), round(c.height / 3 * 1.5)), Image.LANCZOS)
+    out = out.quantize(96, method=Image.Quantize.FASTOCTREE)
+    buf = io.BytesIO()
+    out.save(buf, 'PNG', optimize=True)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def figure_masks(im: Image.Image) -> np.ndarray:
+    """Region index per pixel (ORDER), with each figure refined from its rough outline by GrabCut."""
+    w, h = im.size
+    bgr = cv2.bilateralFilter(cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR), 9, 50, 9)
+    region = np.zeros((h, w), np.uint8)
+    rough = np.zeros((h, w), np.uint8)
+    for name, poly in REGIONS:
+        cv2.fillPoly(rough, [np.array(poly, np.int32)], ORDER.index(name))
+    region[rough == ORDER.index('cloak')] = ORDER.index('cloak')
+    k = np.ones((3, 3), np.uint8)
+    for name in ORDER[2:]:                      # back to front, so later figures sit on top
+        poly = np.zeros((h, w), np.uint8)
+        for n, pts in REGIONS:
+            if n == name:
+                cv2.fillPoly(poly, [np.array(pts, np.int32)], 1)
+        gm = np.full((h, w), cv2.GC_BGD, np.uint8)
+        gm[cv2.dilate(poly, k, iterations=30) > 0] = cv2.GC_PR_BGD
+        gm[poly > 0] = cv2.GC_PR_FGD
+        gm[cv2.erode(poly, k, iterations=12) > 0] = cv2.GC_FGD
+        cv2.grabCut(bgr, gm, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+        m = ((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.uint8)
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+        region[m > 0] = ORDER.index(name)
+    return region
+
+
+def outlines(region: np.ndarray) -> dict[str, list[list[int]]]:
+    """Each figure's visible silhouette as smoothed polylines (flat x, y lists), frame edges left out."""
+    h, w = region.shape
+    out = {}
+    for name in FIGURES:
+        m = (region == ORDER.index(name)).astype(np.uint8)
+        cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        lines = []
+        for c in cs:
+            if cv2.contourArea(c) < 1500:
+                continue
+            pts = c[:, 0, :].astype(float)
+            n = len(pts)
+            win = 15
+            pad = np.concatenate([pts[-win:], pts, pts[:win]])
+            ker = np.ones(2 * win + 1) / (2 * win + 1)
+            smooth = np.stack([np.convolve(pad[:, i], ker, 'valid') for i in (0, 1)], 1)[:n]
+            on_edge = (pts[:, 0] < 4) | (pts[:, 1] < 4) | (pts[:, 0] > w - 5) | (pts[:, 1] > h - 5)
+            run = []
+            for i in range(n + 1):
+                j = i % n
+                if on_edge[j] or i == n:
+                    if len(run) > 20:
+                        lines.append(run)
+                    run = []
+                else:
+                    run.append(j)
+            out.setdefault(name, [])
+            for run in lines:
+                seg = cv2.approxPolyDP(smooth[run].astype(np.float32).reshape(-1, 1, 2), 1.5, False)[:, 0, :]
+                out[name].append([int(round(v)) for xy in seg for v in xy])
+            lines = []
+    return out
 
 
 def main() -> None:
@@ -168,11 +242,8 @@ def main() -> None:
     cols = a.cols
     rows = round(h / (w / cols / ASPECT))
 
-    mask = Image.new('L', im.size, 0)
-    draw = ImageDraw.Draw(mask)
-    for name, poly in REGIONS:
-        draw.polygon(poly, fill=ORDER.index(name))
-    region = np.asarray(mask.resize((cols, rows), Image.NEAREST))
+    full_region = figure_masks(im)
+    region = np.asarray(Image.fromarray(full_region).resize((cols, rows), Image.NEAREST))
 
     # Figures: local contrast so faces and hands keep their shading; lit = more ink.
     fig_l = im.convert('L').filter(ImageFilter.UnsharpMask(radius=18, percent=150, threshold=0))
@@ -205,50 +276,19 @@ def main() -> None:
         lines.append(''.join(line))
         keys.append(krow)
 
-    # Logos: clear the main grid under them, then draw them in half-size characters.
-    cw, chh = w / cols, h / rows
-    fcw, fch = cw / 2, chh / 2
+    # Logos: clear the main grid under their strokes, then keep the painting's own logo on top.
     logos = []
     for name, (box, stroke, gain, oval) in LOGOS.items():
         x0, y0, x1, y1 = box
         al = logo_alpha(im, box, stroke, gain, oval)
         alim = Image.fromarray((al * 255).astype('uint8'))
-        # clear main cells that a stroke (grown a little) touches
         grown = alim.filter(ImageFilter.MaxFilter(3 * 7))
         full = Image.new('L', (w, h), 0)
         full.paste(grown.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0))
         clear = np.asarray(full.resize((cols, rows), Image.BOX)).astype(float) / 255
         for r, c in zip(*np.nonzero(clear > 0.04)):
             lines[r] = lines[r][:c] + ' ' + lines[r][c + 1:]
-        # fine grid covering the box
-        c0, c1 = int(x0 // fcw), int(-(-x1 // fcw))
-        r0, r1 = int(y0 // fch), int(-(-y1 // fch))
-        fc, fr = c1 - c0, r1 - r0
-        canvas = Image.new('L', (w * 3, h * 3), 0)
-        canvas.paste(alim, (x0 * 3, y0 * 3))
-        crop = canvas.crop((round(c0 * fcw * 3), round(r0 * fch * 3), round(c1 * fcw * 3), round(r1 * fch * 3)))
-        big = np.asarray(crop.resize((fc * gw, fr * gh), Image.LANCZOS)).astype(float) / 255
-        pat = big.reshape(fr, gh, fc, gw).transpose(0, 2, 1, 3).reshape(fr, fc, -1)
-        flines, flv = [], []
-        for r in range(fr):
-            line, lv = [], []
-            for c in range(fc):
-                t = np.clip(pat[r, c] * 2.4, 0, 1) * dens
-                tm = t.mean()
-                if tm < 0.12 * dens:
-                    line.append(' ')
-                    lv.append('0')
-                    continue
-                cand = np.argsort(np.abs(gmean - tm))[:10]
-                cand = cand[np.array([GLYPHS[i] != ' ' for i in cand])]
-                err = ((gshape[cand] - t) ** 2).sum(1) + 4 * (gmean[cand] - tm) ** 2 * t.size
-                line.append(GLYPHS[int(cand[err.argmin()])])
-                lv.append(str(min(LOGO_LEVELS - 1, int(pat[r, c].mean() * 2.4 * LOGO_LEVELS))))
-            flines.append(''.join(line))
-            flv.append(''.join(lv))
-        base = FIGURES[LOGO_FIGURE[name]]
-        logos.append({'name': name, 'col': c0, 'row': r0, 'lines': flines, 'levels': flv,
-                      'palette': [lift(shade(base, 1.0), 0.05 + 0.20 * i / (LOGO_LEVELS - 1)) for i in range(LOGO_LEVELS)]})
+        logos.append({'name': name, 'box': list(box), 'png': logo_png(im, box, al)})
 
     palette = sorted({k for row in keys for k in row})
     index = {k: i for i, k in enumerate(palette)}
@@ -259,7 +299,8 @@ def main() -> None:
         'paper': '#0b0f0d',
         'palette': [colour(k) for k in palette],
         'figures': {k: v for k, v in FIGURES.items()},
-        'logos': logos,   # half-size grids: col/row in half cells from the top left
+        'logos': logos,
+        'outlines': outlines(full_region),
         'lines': lines,
         # one palette index per character, as base-36 pairs per row
         'colours': [''.join(np.base_repr(index[k], 36).rjust(2, '0') for k in row) for row in keys],

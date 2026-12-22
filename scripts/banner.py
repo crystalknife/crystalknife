@@ -75,6 +75,11 @@ def banner(alt: str) -> str:
         '<linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
         '<stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         f'<clipPath id="frame"><rect width="{SRC_W}" height="{SRC_H}" rx="28"/></clipPath>'
+        '<filter id="og" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+        '<filter id="lg" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="6" result="a"/>'
+        '<feFlood flood-color="#0b0f0d" flood-opacity=".85"/><feComposite in2="a" operator="in" result="s"/>'
+        '<feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
         '</defs>'
         '<g clip-path="url(#frame)">'
         f'<g class="art"><image width="{SRC_W}" height="{SRC_H}" preserveAspectRatio="xMidYMid slice" '
@@ -131,40 +136,28 @@ def ascii_banner(p: dict) -> tuple[str, str]:
         spans = ''.join(x(t) if c is None else f'<tspan class="c{c}">{x(t)}</tspan>' for c, t in runs)
         lines.append(f'<text x="{pad}" y="{pad + (r + 0.82) * lh:.2f}" textLength="{art_w}" lengthAdjust="spacing">{spans}</text>')
 
-    # Logos: half-size characters on cells the generator cleared for them.
-    fcw, fch = art_w / cols / 2, lh / 2
-    logo_css, logos = '', []
-    for i, lg in enumerate(d['logos']):
-        logo_css += ''.join(f'.l{i}{j}{{fill:{c}}}' for j, c in enumerate(lg['palette']))
-        rows_svg = []
-        for r, (line, lv) in enumerate(zip(lg['lines'], lg['levels'])):
-            if not line.strip():
-                continue
-            runs, cur, buf = [], None, ''
-            for ch, v in zip(line, lv):
-                if ch == ' ' and cur is not None:
-                    buf += ch
-                    continue
-                if v != cur and buf:
-                    runs.append((cur, buf))
-                    buf = ''
-                cur = v
-                buf += ch
-            if buf:
-                runs.append((cur, buf))
-            spans = ''.join(x(t) if v is None else f'<tspan class="l{i}{v}">{x(t)}</tspan>' for v, t in runs)
-            rows_svg.append(f'<text x="{pad + lg["col"] * fcw:.2f}" y="{pad + (lg["row"] + r + 0.82) * fch:.2f}" '
-                            f'textLength="{len(line) * fcw:.2f}" lengthAdjust="spacing">{spans}</text>')
-        logos.append(f'<g class="logo" style="animation-delay:{i * 1.3:.1f}s">{"".join(rows_svg)}</g>')
-    logos = '<g class="art logos" xml:space="preserve">' + ''.join(logos) + '</g>'
+    # The painting's own logos, on cells the generator cleared for them.
+    logos = ''.join(
+        f'<image class="logo" style="animation-delay:{i * 1.3:.1f}s" x="{pad + bx0}" y="{pad + by0}" '
+        f'width="{bx1 - bx0}" height="{by1 - by0}" href="data:image/png;base64,{lg["png"]}"/>'
+        for i, lg in enumerate(d['logos']) for bx0, by0, bx1, by1 in [lg['box']]
+    )
+    # Each figure's silhouette, in its own colour, so the figures read apart.
+    figs = d['figures']
+    outl = ''.join(
+        f'<polyline class="ol" points="{" ".join(f"{pad + pts[i]},{pad + pts[i + 1]}" for i in range(0, len(pts), 2))}" stroke="{figs[name]}"/>'
+        for name, polys in d['outlines'].items() for pts in polys
+    )
+    logo_css = ''
 
     plate_css, plate_body, alt_plate = _plate(p)
     classes = ''.join(f'.c{i}{{fill:{c}}}' for i, c in enumerate(pal))
     css = (
         f'.art text {{ font-family: {mono}; font-size: {fs:.2f}px; font-weight: 700; white-space: pre; }}'
-        f'.logos text {{ font-size: {fs / 2:.2f}px; }}'
         + classes + logo_css +
-        '.logo { animation: logo 7.8s ease-in-out infinite; }'
+        '.logo { filter: url(#lg); animation: logo 7.8s ease-in-out infinite; }'
+        '.ol { fill: none; stroke-width: 3.2; stroke-linejoin: round; stroke-linecap: round; opacity: .95; }'
+        '.outlines { filter: url(#og); }'
         '@keyframes logo { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }'
         f'.spark {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: spark 2.6s ease-in-out infinite; mix-blend-mode: screen; }}'
         f'.ring {{ transform-origin: {sx:.1f}px {sy:.1f}px; animation: ring 2.6s ease-out infinite; }}'
@@ -175,17 +168,23 @@ def ascii_banner(p: dict) -> tuple[str, str]:
     )
     alt = ('A coloured ASCII-art copy of my Creation of Adam-style painting: a curly-haired young man with headphones '
            'and a laptop, drawn in yellow, reaches toward four robed women who stand for modern AI, drawn in orange, sage, '
-           'sky blue and orchid, with their logos drawn in finer characters; a spark pulses between their fingertips. Below it: ' + alt_plate)
+           'sky blue and orchid, each outlined in its colour, with their logos shown as in the painting; a spark pulses between their fingertips. Below it: ' + alt_plate)
     plate_y = art_h + 2 * pad
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="860" height="{round(860 * h / w)}" viewBox="0 0 {w} {h}" '
         f'role="img" aria-label="{x(alt)}"><title>{x(alt)}</title><style>{css}</style>'
         '<defs><radialGradient id="spk"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff1b0" stop-opacity=".95"/>'
         '<stop offset=".6" stop-color="#ffcf5a" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>'
+        '<filter id="og" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur in="SourceGraphic" stdDeviation="4" result="b"/>'
+        '<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+        '<filter id="lg" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="6" result="a"/>'
+        '<feFlood flood-color="#0b0f0d" flood-opacity=".85"/><feComposite in2="a" operator="in" result="s"/>'
+        '<feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
         '</defs>'
         f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="{14 * k:.0f}" fill="{d["paper"]}" stroke="#e3a04a" stroke-opacity=".45" stroke-width="2"/>'
         f'<rect x="{8 * k:.0f}" y="{8 * k:.0f}" width="{w - 16 * k:.0f}" height="{h - 16 * k:.0f}" rx="{9 * k:.0f}" fill="none" stroke="#e3a04a" stroke-opacity=".18" stroke-width="2"/>'
         '<g class="art" xml:space="preserve">' + ''.join(lines) + '</g>'
+        + '<g class="outlines">' + outl + '</g>'
         + logos +
         f'<circle class="ring" cx="{sx:.1f}" cy="{sy:.1f}" r="24" fill="none" stroke="#fff3c4" stroke-width="2"/>'
         f'<circle class="spark" cx="{sx:.1f}" cy="{sy:.1f}" r="36" fill="url(#spk)"/>'
