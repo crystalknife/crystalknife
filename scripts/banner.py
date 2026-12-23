@@ -504,7 +504,7 @@ def core(p: dict) -> tuple[str, str]:
         busy = f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper()
         city_label += (f'<text x="830" y="372" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">'
                        f'{x(busy)}</text>')
-    right = city_label + f'<g class="city">{"".join(city)}</g>' + f'<rect class="scan" x="420" y="0" width="70" height="{h}" fill="url(#scan)"/>'
+    right = city_label + f'<g class="city">{"".join(city)}</g>'
 
     css = (
         f'text {{ font-family: {font}; }}'
@@ -521,9 +521,8 @@ def core(p: dict) -> tuple[str, str]:
         '.caret { animation: caret 1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }'
         '.bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); animation: rise .9s cubic-bezier(.2,.8,.2,1) forwards; }'
         '@keyframes rise { to { transform: scaleY(1); } }'
-        '.scan { mix-blend-mode: screen; animation: scan 7s ease-in-out 3s infinite; } @keyframes scan { 0% { transform: translateX(0); opacity: 0; } 10% { opacity: 1; } 60% { transform: translateX(420px); opacity: 1; } 70%, 100% { transform: translateX(420px); opacity: 0; } }'
         '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .draw { stroke-dashoffset: 0; fill-opacity: 1; }'
-        ' .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .scan, .sig { display: none; } }'
+        ' .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .sig { display: none; } }'
     )
     alt = (f'{p["name"]}: ' + ', '.join(roles) + '. Focus: agents, evals, ML and Python backends. FinRel, a benchmark '
            f'for whether AI agents keep bank controls. {total:,} contributions in the last 12 months, shown as a 3D city of '
@@ -533,7 +532,6 @@ def core(p: dict) -> tuple[str, str]:
         f'<title>{x(alt)}</title><style>{css}</style><defs>'
         f'<radialGradient id="vg" cx="28%" cy="50%" r="60%"><stop offset="0" stop-color="{BG}" stop-opacity=".92"/><stop offset="1" stop-color="{BG}" stop-opacity="0"/></radialGradient>'
         '<linearGradient id="shg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6cf" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-        f'<linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="{YELLOW}" stop-opacity="0"/><stop offset=".5" stop-color="{YELLOW}" stop-opacity=".16"/><stop offset="1" stop-color="{YELLOW}" stop-opacity="0"/></linearGradient>'
         f'<clipPath id="fr"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="14"/></clipPath></defs>'
         f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{BG}"/>'
         f'<g clip-path="url(#fr)">{mesh}<rect width="{w}" height="{h}" fill="url(#vg)"/>{right}{left}</g>'
