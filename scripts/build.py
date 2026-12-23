@@ -259,7 +259,7 @@ GLYPHS = {
 
 
 def button(b: dict) -> str:
-    w = int(64 + len(b['label']) * 7.9)
+    w = int(70 + len(b['label']) * 8.1)
     h = 40
     stub = 42
     shape = (
