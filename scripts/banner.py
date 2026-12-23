@@ -499,8 +499,9 @@ def core(p: dict) -> tuple[str, str]:
                   f'<text x="830" y="114" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">CONTRIBUTIONS</text>')
     if busiest and busiest['count']:
         bd = dt.date.fromisoformat(busiest['date'])
+        busy = f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper()
         city_label += (f'<text x="830" y="372" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">'
-                       f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper() + '</text>')
+                       f'{x(busy)}</text>')
     right = city_label + f'<g class="city">{"".join(city)}</g>' + f'<rect class="scan" x="440" y="0" width="70" height="{h}" fill="url(#scan)"/>'
 
     css = (
