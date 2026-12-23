@@ -204,7 +204,7 @@ def _plate(p: dict, w: int = 860, h: int = 150) -> tuple[str, str, str]:
         f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="{w / 2:g}" y="98" text-anchor="middle">{x(r)}</text>'
         for i, r in enumerate(h_['roles'])
     )
-    serif = mono = sans = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
+    serif = mono = sans = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"   # embedded by build.py
     css = (
         f'.role {{ font: 22px {serif}; letter-spacing: 1.5px; fill: #f2c42b; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
         f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
@@ -254,7 +254,7 @@ def hero(p: dict) -> tuple[str, str]:
     h_ = p['hero']
     roles = p.get('banner_roles') or h_['roles']
     w, h = 860, 300
-    font = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
+    font = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"   # embedded by build.py
     BG, PANEL, LINE, INK, MUTED = '#0b0f0d', '#111815', '#23302a', '#e8ece9', '#8b9a92'
     AMBER, YELLOW, SAGE = '#e3a04a', '#f2c42b', '#8fb5a2'
     loop = 10.0                                   # seconds per run
@@ -397,7 +397,7 @@ def core(p: dict) -> tuple[str, str]:
     h_ = p['hero']
     roles = p.get('banner_roles') or h_['roles']
     w, h = 860, 400
-    font = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
+    font = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"   # embedded by build.py
     BG, PANEL, LINE, INK, MUTED = '#0a0a0a', '#141414', '#2a2a2a', '#f5f5f5', '#a3a3a3'
     RED, GREEN, MINT = '#ff3b3b', '#22c55e', '#86efac'   # one palette: red, black, white, green
     AMBER, YELLOW, SAGE = RED, GREEN, MINT
@@ -424,10 +424,8 @@ def core(p: dict) -> tuple[str, str]:
             + '</g>')
 
     # --- left: name, cycling role, terminal of facts
-    first, *rest = p['name'].split(' ')
-    last = ' '.join(rest)
     n = len(roles)
-    cycle = ''.join(f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="38" y="166">{x(r)}</text>'
+    cycle = ''.join(f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="38" y="158">&gt; {x(r)}</text>'
                     for i, r in enumerate(roles))
 
     contrib = None
@@ -435,31 +433,29 @@ def core(p: dict) -> tuple[str, str]:
     if path.exists():
         contrib = json.loads(path.read_text())
     total = contrib['total'] if contrib else 0
-    term = [('$ FOCUS', 'AGENTS · EVALS · ML · PYTHON BACKENDS'),
-            ('$ FINREL', 'BENCHMARK: DO AGENTS KEEP BANK CONTROLS?'),
-            ('$ GIT LOG --SINCE=1Y', f'{total:,} CONTRIBUTIONS AND COUNTING'),
-            ('$ STATUS', h_['status'].upper())]
-    tx, ty = 38, 192
-    term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="404" height="{50 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
+    term = [('$ whoami --focus', 'agents · evals · ml · python backends'),
+            ('$ cat finrel/README.md', 'benchmark: do AI agents keep bank controls?'),
+            ('$ git log --since=1y', f'{total:,} contributions and counting'),
+            ('$ status', h_['status'])]
+    tx, ty = 38, 186
+    term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="430" height="{50 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
                 + ''.join(f'<circle cx="{tx + 6 + i * 13}" cy="{ty + 13}" r="4" fill="{c}"/>' for i, c in enumerate([RED, INK, GREEN])))
     term_css = ''
     for i, (cmd, out) in enumerate(term):
         y0 = ty + 38 + i * 34
         start = 1.2 + i * 1.1
         term_svg += (f'<g class="ln" style="animation-delay:{start:.1f}s">'
-                     f'<text x="{tx}" y="{y0}" font-size="13" letter-spacing="1.2" fill="{AMBER}">{x(cmd)}</text>'
-                     f'<text x="{tx}" y="{y0 + 16}" font-size="15" letter-spacing=".8" fill="{GREEN if i == 3 else INK}">{x(out)}</text></g>')
+                     f'<text x="{tx}" y="{y0}" font-size="11" font-weight="700" fill="{AMBER}">{x(cmd)}</text>'
+                     f'<text x="{tx}" y="{y0 + 16}" font-size="11.5" fill="{GREEN if i == 3 else INK}">{x(out)}</text></g>')
     prompt_y = ty + 38 + len(term) * 34
     term_svg += (f'<g class="ln" style="animation-delay:{1.2 + len(term) * 1.1:.1f}s">'
-                 f'<text x="{tx}" y="{prompt_y}" font-size="13" letter-spacing="1.2" fill="{AMBER}">$</text>'
+                 f'<text x="{tx}" y="{prompt_y}" font-size="11" font-weight="700" fill="{AMBER}">$</text>'
                  f'<rect class="caret" x="{tx + 12}" y="{prompt_y - 11}" width="7" height="13" fill="{YELLOW}"/></g>')
 
+    # the name: plain solid white, no outline and no effects
     left = (
-        f'<text x="38" y="58" font-size="14" letter-spacing="4" fill="{AMBER}">BENGALURU, INDIA · AI / ML / AGENTS</text>'
-        f'<clipPath id="nm"><text x="34" y="124" font-size="66" letter-spacing="2">{x(first)}</text></clipPath>'
-        f'<text class="draw" x="34" y="124" font-size="66" letter-spacing="2" fill="{INK}" stroke="{RED}" stroke-width="1.2">'
-        f'{x(first)}<tspan fill="none" dx="14">{x(last)}</tspan></text>'
-        f'<g clip-path="url(#nm)"><rect class="sheen" x="-200" y="60" width="120" height="70" fill="url(#shg)"/></g>'
+        f'<text x="38" y="58" font-size="12" font-weight="700" letter-spacing="1" fill="{AMBER}">BENGALURU, INDIA · AI / ML / AGENTS</text>'
+        f'<text x="36" y="112" font-size="38" font-weight="700" fill="#ffffff">{x(p["name"].upper())}</text>'
         + cycle + term_svg
     )
 
@@ -497,13 +493,13 @@ def core(p: dict) -> tuple[str, str]:
                     + poly([s_, e_, up(e_), up(s_)], r_)
                     + poly([up(n_), up(e_), up(s_), up(w_)], t_)
                     + '</g>')
-    city_label = (f'<text x="830" y="58" text-anchor="end" font-size="14" letter-spacing="3" fill="{AMBER}">LAST 12 MONTHS ON GITHUB</text>'
-                  f'<text x="830" y="96" text-anchor="end" font-size="40" letter-spacing="1" fill="{INK}">{total:,}</text>'
-                  f'<text x="830" y="114" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">CONTRIBUTIONS</text>')
+    city_label = (f'<text x="830" y="58" text-anchor="end" font-size="12" font-weight="700" letter-spacing="1" fill="{AMBER}">LAST 12 MONTHS ON GITHUB</text>'
+                  f'<text x="830" y="96" text-anchor="end" font-size="34" font-weight="700" fill="{INK}">{total:,}</text>'
+                  f'<text x="830" y="114" text-anchor="end" font-size="11" fill="{MUTED}">contributions</text>')
     if busiest and busiest['count']:
         bd = dt.date.fromisoformat(busiest['date'])
-        busy = f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper()
-        city_label += (f'<text x="830" y="372" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">'
+        busy = f'busiest day · {busiest["count"]} on {bd:%d %b %Y}'
+        city_label += (f'<text x="830" y="372" text-anchor="end" font-size="11" fill="{MUTED}">'
                        f'{x(busy)}</text>')
     right = city_label + f'<g class="city">{"".join(city)}</g>'
 
@@ -511,18 +507,14 @@ def core(p: dict) -> tuple[str, str]:
         f'text {{ font-family: {font}; }}'
         '.sig { fill: none; stroke-width: 1.6; stroke-dasharray: 8 92; stroke-linecap: round; animation: sig 5s linear infinite; }'
         '@keyframes sig { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }'
-        '.draw { stroke-dasharray: 600; stroke-dashoffset: 600; fill-opacity: 0; animation: draw 2.4s ease-out .2s forwards; }'
-        '@keyframes draw { 60% { stroke-dashoffset: 0; fill-opacity: 0; } 100% { stroke-dashoffset: 0; fill-opacity: 1; } }'
-        
-        '.sheen { animation: sheen 6s ease-in-out 2.6s infinite; } @keyframes sheen { 0% { transform: translateX(0); } 40%, 100% { transform: translateX(700px); } }'
-        f'.role {{ font-size: 28px; letter-spacing: 2px; fill: {YELLOW}; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
+        f'.role {{ font-size: 20px; font-weight: 700; fill: {YELLOW}; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
         f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
         f'{100 / n:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}'
         '.ln { opacity: 0; animation: ln .5s steps(4) forwards; } @keyframes ln { to { opacity: 1; } }'
         '.caret { animation: caret 1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }'
         '.bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); animation: rise .9s cubic-bezier(.2,.8,.2,1) forwards; }'
         '@keyframes rise { to { transform: scaleY(1); } }'
-        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .draw { stroke-dashoffset: 0; fill-opacity: 1; }'
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; }'
         ' .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .sig { display: none; } }'
     )
     alt = (f'{p["name"]}: ' + ', '.join(roles) + '. Focus: agents, evals, ML and Python backends. FinRel, a benchmark '
@@ -532,7 +524,6 @@ def core(p: dict) -> tuple[str, str]:
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
         f'<title>{x(alt)}</title><style>{css}</style><defs>'
         f'<radialGradient id="vg" cx="28%" cy="50%" r="60%"><stop offset="0" stop-color="{BG}" stop-opacity=".92"/><stop offset="1" stop-color="{BG}" stop-opacity="0"/></radialGradient>'
-        '<linearGradient id="shg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6cf" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         f'<clipPath id="fr"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="14"/></clipPath></defs>'
         f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{BG}"/>'
         f'<g clip-path="url(#fr)">{mesh}<rect width="{w}" height="{h}" fill="url(#vg)"/>{right}{left}</g>'
