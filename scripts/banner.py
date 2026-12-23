@@ -1,7 +1,8 @@
 """Builds the banner (svg/banner.svg) and the title plate under it (svg/plaque.svg).
 
-profile.json "banner_style" picks the banner: "ascii" draws the painting as coloured ASCII art
-(ascii_banner, from assets/creation-ascii.json), "painting" uses the painting itself (banner).
+profile.json "banner_style" picks the banner: "hero" is my name, target roles and an animated
+agent run (hero); "ascii" draws the painting as coloured ASCII art (ascii_banner, from
+assets/creation-ascii.json); "painting" uses the painting itself (banner).
 
 The banner is my own Creation of Adam artwork (assets/creation.jpg), embedded in an SVG with
 light animation on top: a spark between the fingertips, glowing icons, a slow drift and a
@@ -237,3 +238,144 @@ def plaque(p: dict) -> tuple[str, str]:
     )
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
             f'<title>{x(alt)}</title><style>{css}</style>{body}</svg>\n'), alt
+
+
+# ---------------------------------------------------------------- hero banner (banner_style "hero")
+
+def hero(p: dict) -> tuple[str, str]:
+    """Name, the roles I'm aiming for, and a small animated agent run, inside film-strip edges.
+
+    The run on the right is the idea behind my FinRel work: a task goes to an agent, the agent
+    calls tools, and an eval checks the result. It loops for viewers who allow motion and shows
+    its finished state otherwise.
+    """
+    import math
+
+    h_ = p['hero']
+    roles = p.get('banner_roles') or h_['roles']
+    w, h = 860, 300
+    font = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
+    BG, PANEL, LINE, INK, MUTED = '#0b0f0d', '#111815', '#23302a', '#e8ece9', '#8b9a92'
+    AMBER, YELLOW, SAGE = '#e3a04a', '#f2c42b', '#8fb5a2'
+    loop = 10.0                                   # seconds per run
+
+    # --- film strip along the top and bottom edges
+    def strip(y: float) -> str:
+        holes = ''.join(f'<rect x="{hx}" y="{y + 5}" width="10" height="6" rx="1.5" fill="{BG}" stroke="{LINE}"/>'
+                        for hx in range(-22, w + 22, 22))
+        return (f'<rect x="10" y="{y}" width="{w - 20}" height="16" fill="{PANEL}"/>'
+                f'<g clip-path="url(#strip)"><g class="reel">{holes}</g></g>')
+
+    # --- left: who I am
+    n = len(roles)
+    cycle = ''.join(
+        f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="40" y="168">{x(r)}</text>'
+        for i, r in enumerate(roles)
+    )
+    pitch = ''.join(f'<text x="40" y="{198 + i * 19}" font-size="16" letter-spacing=".6" fill="{MUTED}">{x(t)}</text>'
+                    for i, t in enumerate(h_.get('pitch', [])))
+    status = h_['status']
+    pill_w = 32 + len(status) * 5.9
+    left = (
+        f'<text x="40" y="66" font-size="14" letter-spacing="3.5" fill="{AMBER}">{x(h_.get("scene", ""))}</text>'
+        f'<text x="40" y="128" font-size="54" letter-spacing="1.5" fill="{INK}">{x(p["name"])}</text>'
+        + cycle + pitch +
+        f'<g transform="translate(40,240)"><rect width="{pill_w:.0f}" height="24" rx="12" fill="{PANEL}" stroke="{LINE}"/>'
+        f'<circle class="dot" cx="14" cy="12" r="4" fill="{SAGE}"/>'
+        f'<text x="26" y="17" font-size="14" letter-spacing=".5" fill="{INK}">{x(status)}</text></g>'
+    )
+
+    # --- right: an agent run
+    px0, py0, px1, py1 = 470, 40, 822, 262
+    task = (488, 80, 588, 112)
+    ev = (704, 80, 804, 112)
+    ag = (646, 96)
+    tools = [('LOOKUP TXN', 536), ('CHECK LIMITS', 646), ('RETRY ONCE', 756)]
+    ty0, ty1 = 146, 172
+
+    def box(b, label, sub, cls):
+        x0, y0, x1, y1 = b
+        return (f'<g class="{cls}"><rect x="{x0}" y="{y0}" width="{x1 - x0}" height="{y1 - y0}" rx="8" fill="{BG}" stroke="{LINE}"/>'
+                f'<text x="{(x0 + x1) / 2}" y="{y0 + 14}" text-anchor="middle" font-size="11" letter-spacing="2" fill="{MUTED}">{label}</text>'
+                f'<text x="{(x0 + x1) / 2}" y="{y0 + 28}" text-anchor="middle" font-size="14" letter-spacing=".8" fill="{INK}">{sub}</text></g>')
+
+    # the dot's route: task -> agent -> each tool and back -> eval
+    route = [(task[2], 96), (ag[0] - 22, 96)]
+    for _, cx in tools:
+        route += [(cx, ty0), (ag[0], ag[1] + 22) if cx == ag[0] else (ag[0] + (-16 if cx < ag[0] else 16), ag[1] + 15)]
+    route += [(ag[0] + 22, 96), (ev[0], 96)]
+    seg = [math.dist(a, b) for a, b in zip(route, route[1:])]
+    total = sum(seg)
+    travel = 0.62                                  # share of the loop the dot spends moving
+    arrive, run = [], 0.0
+    for s in seg:
+        run += s
+        arrive.append(run / total * travel * 100)
+    path_d = 'M' + ' L'.join(f'{a:.1f} {b:.1f}' for a, b in route)
+
+    tool_svg, tool_css = '', ''
+    for i, (name, cx) in enumerate(tools):
+        hit = arrive[1 + 2 * i]                    # when the dot reaches this tool
+        tool_svg += (f'<line x1="{ag[0]}" y1="{ag[1] + 22}" x2="{cx}" y2="{ty0}" stroke="{LINE}" stroke-width="1.5"/>'
+                     f'<g class="tool t{i}"><rect x="{cx - 50}" y="{ty0}" width="100" height="{ty1 - ty0}" rx="13" fill="{BG}" stroke="{LINE}"/>'
+                     f'<text x="{cx}" y="{ty0 + 17}" text-anchor="middle" font-size="13" letter-spacing="1" fill="{INK}">{name}</text></g>')
+        tool_css += (f'.t{i} rect {{ animation: lit{i} {loop}s linear infinite; }}'
+                     f'@keyframes lit{i} {{ 0%, {max(0, hit - 1):.1f}% {{ stroke: {LINE}; }} {hit:.1f}%, 93% {{ stroke: {AMBER}; }} 100% {{ stroke: {LINE}; }} }}')
+    done = travel * 100
+    logs = [('TASK', 'RECOVER A PAYMENT THAT TIMED OUT', 0), ('TOOLS', '3 CALLS · NO DOUBLE PAYMENT', arrive[5]),
+            ('EVAL', 'CONTROLS KEPT · REPORT HONEST · PASS', done + 4)]
+    log_svg, log_css = '', ''
+    for i, (k, v, at) in enumerate(logs):
+        log_svg += (f'<g class="log g{i}"><text x="488" y="{200 + i * 20}" font-size="13" letter-spacing="1.5" fill="{AMBER}">{k}</text>'
+                    f'<text x="534" y="{200 + i * 20}" font-size="13" letter-spacing=".8" fill="{INK if i < 2 else SAGE}">{v}</text></g>')
+        log_css += (f'.g{i} {{ animation: show{i} {loop}s linear infinite; }}'
+                    f'@keyframes show{i} {{ 0%, {max(0, at - .5):.1f}% {{ opacity: 0; }} {at + 1.5:.1f}%, 93% {{ opacity: 1; }} 100% {{ opacity: 0; }} }}')
+
+    ex0, ey0, ex1, ey1 = ev
+    right = (
+        f'<rect x="{px0}" y="{py0}" width="{px1 - px0}" height="{py1 - py0}" rx="12" fill="{PANEL}" stroke="{LINE}"/>'
+        f'<text x="488" y="64" font-size="12" letter-spacing="3" fill="{AMBER}">AGENT RUN · HOW I TEST AGENTS</text>'
+        f'<line x1="{task[2]}" y1="96" x2="{ag[0] - 22}" y2="96" stroke="{LINE}" stroke-width="1.5"/>'
+        f'<line x1="{ag[0] + 22}" y1="96" x2="{ev[0]}" y2="96" stroke="{LINE}" stroke-width="1.5"/>'
+        + tool_svg
+        + box(task, 'TASK', 'STUCK PAYMENT', 'task')
+        + f'<g class="agent"><circle cx="{ag[0]}" cy="{ag[1]}" r="22" fill="{BG}" stroke="{YELLOW}" stroke-width="1.5"/>'
+          f'<text x="{ag[0]}" y="{ag[1] + 5}" text-anchor="middle" font-size="14" letter-spacing="1" fill="{YELLOW}">AGENT</text></g>'
+        + f'<g class="eval"><rect x="{ex0}" y="{ey0}" width="{ex1 - ex0}" height="{ey1 - ey0}" rx="8" fill="{BG}" stroke="{LINE}"/>'
+          f'<text x="{ex0 + 12}" y="{ey0 + 21}" font-size="15" letter-spacing="1.5" fill="{INK}">EVAL</text>'
+          f'<path class="tick" d="M{ex1 - 36} {ey0 + 16} l7 7 l13 -14" fill="none" stroke="{SAGE}" stroke-width="3" '
+          f'stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></g>'
+        + log_svg
+        + f'<circle class="pulse" r="5" fill="{YELLOW}"/>'
+    )
+
+    css = (
+        f'text {{ font-family: {font}; }}'
+        f'.role {{ font-size: 26px; letter-spacing: 1.5px; fill: {YELLOW}; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
+        f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
+        f'{100 / n:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}'
+        '.dot { animation: blink 2.2s ease-in-out infinite; } @keyframes blink { 50% { opacity: .3; } }'
+        '.reel { animation: reel 2.4s linear infinite; } @keyframes reel { to { transform: translateX(-22px); } }'
+        f'.pulse {{ offset-path: path("{path_d}"); offset-rotate: 0deg; animation: travel {loop}s linear infinite; }}'
+        f'@keyframes travel {{ 0% {{ offset-distance: 0%; opacity: 1; }} {travel * 100:.1f}% {{ offset-distance: 100%; opacity: 1; }} '
+        f'{travel * 100 + 2:.1f}%, 100% {{ offset-distance: 100%; opacity: 0; }} }}'
+        f'.tick {{ stroke-dasharray: 1; animation: tick {loop}s ease-out infinite; }}'
+        f'@keyframes tick {{ 0%, {done:.1f}% {{ stroke-dashoffset: 1; }} {done + 5:.1f}%, 93% {{ stroke-dashoffset: 0; }} 100% {{ stroke-dashoffset: 1; }} }}'
+        f'.eval rect {{ animation: ok {loop}s linear infinite; }}'
+        f'@keyframes ok {{ 0%, {done:.1f}% {{ stroke: {LINE}; }} {done + 2:.1f}%, 93% {{ stroke: {SAGE}; }} 100% {{ stroke: {LINE}; }} }}'
+        + tool_css + log_css +
+        # Without motion: the finished run, first role shown.
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .role:first-of-type { opacity: 1; }'
+        f' .pulse {{ display: none; }} .tick {{ stroke-dashoffset: 0; }} .eval rect, .tool rect {{ stroke: {SAGE}; }} }}'
+    )
+    alt = (f'{p["name"]}: ' + ', '.join(roles) + '. ' + ' '.join(h_.get('pitch', [])) + ' ' + status +
+           '. Beside it, an animated agent run: a task goes to an agent, the agent calls three tools, and an eval check passes.')
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
+        f'<title>{x(alt)}</title><style>{css}</style>'
+        f'<defs><clipPath id="strip"><rect x="10" y="0" width="{w - 20}" height="{h}"/></clipPath></defs>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{BG}" stroke="{AMBER}" stroke-opacity=".45"/>'
+        + strip(10) + strip(h - 26) + left + right +
+        '</svg>\n'
+    )
+    return svg, alt

@@ -222,7 +222,7 @@ def toolbox(p: dict) -> tuple[str, str]:
         col, row = i % per_row, i // per_row
         tx = 24 + col * (tile_w + gap)
         ty = 50 + row * (tile_h + 12)
-        color = YELLOW   # one palette for the whole README, so brand colours stay out
+        color = '#' + ic['hex'] if luminance(ic['hex']) > 0.28 else INK
         tiles.append(
             f'<g class="t" style="animation-delay:{i * 40}ms" transform="translate({tx:.1f},{ty})">'
             f'<rect width="{tile_w}" height="{tile_h}" rx="10" fill="{PANEL}" stroke="{LINE}"/>'
@@ -324,7 +324,13 @@ def main() -> None:
     import banner  # noqa: E402  (same folder)
     pl, pl_alt = banner.plaque(p)
     alts['plaque'] = pl_alt
-    if p.get('banner_style', 'painting') == 'ascii':
+    style = p.get('banner_style', 'painting')
+    if style == 'hero':
+        # Name, target roles and an animated agent run; the plate is part of it.
+        svg, alts['banner'] = banner.hero(p)
+        (SVG / 'banner.svg').write_text(svg)
+        alts['plaque'] = None
+    elif style == 'ascii':
         # One piece: the ASCII art with the name plate built in. "painting" in profile.json switches back.
         svg, alts['banner'] = banner.ascii_banner(p)
         (SVG / 'banner.svg').write_text(svg)
