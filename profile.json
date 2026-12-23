@@ -3,7 +3,7 @@
   "handle": "crystalknife",
   "headline": "Software engineer · AI and ML engineer",
   "website": "balasubrahmanya-portfolio.pages.dev",
-  "banner_style": "hero",
+  "banner_style": "core",
   "banner_roles": ["AI Engineer", "ML Engineer", "Agentic AI Engineer", "Evals Engineer", "Backend / SDE"],
   "toolbox_title": "Toolkit · Python · AI / ML · Backend · Cloud · Testing",
   "toolbox": [

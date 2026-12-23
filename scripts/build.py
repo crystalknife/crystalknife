@@ -325,7 +325,12 @@ def main() -> None:
     pl, pl_alt = banner.plaque(p)
     alts['plaque'] = pl_alt
     style = p.get('banner_style', 'painting')
-    if style == 'hero':
+    if style == 'core':
+        # Name, roles, a terminal of real facts and the last year of contributions as a 3D city.
+        svg, alts['banner'] = banner.core(p)
+        (SVG / 'banner.svg').write_text(svg)
+        alts['plaque'] = None
+    elif style == 'hero':
         # Name, target roles and an animated agent run; the plate is part of it.
         svg, alts['banner'] = banner.hero(p)
         (SVG / 'banner.svg').write_text(svg)

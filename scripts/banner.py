@@ -379,3 +379,162 @@ def hero(p: dict) -> tuple[str, str]:
         '</svg>\n'
     )
     return svg, alt
+
+
+# ---------------------------------------------------------------- core banner (banner_style "core")
+
+def core(p: dict) -> tuple[str, str]:
+    """Name, target roles, a terminal of real facts, and my last year of contributions as a 3D city.
+
+    A faint neural mesh with travelling signals sits behind everything. The city is built from
+    data/contributions.json, which the daily workflow refreshes, so its numbers are always real.
+    Everything settles into a still, finished frame for viewers who don't allow motion.
+    """
+    import datetime as dt
+    import json
+    import random
+
+    h_ = p['hero']
+    roles = p.get('banner_roles') or h_['roles']
+    w, h = 860, 400
+    font = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"   # embedded by build.py
+    BG, PANEL, LINE, INK, MUTED = '#0b0f0d', '#111815', '#23302a', '#e8ece9', '#8b9a92'
+    AMBER, YELLOW, SAGE = '#e3a04a', '#f2c42b', '#8fb5a2'
+    rnd = random.Random(7)
+
+    # --- background: a neural mesh with signals running along some of its edges
+    layers = [7, 9, 9, 7, 5]
+    nodes = []
+    for li, n in enumerate(layers):
+        lx = 40 + li * (w - 80) / (len(layers) - 1)
+        nodes.append([(lx + rnd.uniform(-14, 14), 40 + (k + .5) * (h - 80) / n + rnd.uniform(-10, 10)) for k in range(n)])
+    edges, signals = [], []
+    for li in range(len(layers) - 1):
+        for a in nodes[li]:
+            for b in rnd.sample(nodes[li + 1], 3):
+                edges.append(f'M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}')
+                if rnd.random() < .22:
+                    col = rnd.choice([YELLOW, AMBER, SAGE])
+                    signals.append(f'<path class="sig" style="animation-delay:-{rnd.uniform(0, 6):.2f}s;animation-duration:{rnd.uniform(3.5, 6.5):.2f}s" '
+                                   f'd="M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}" stroke="{col}" pathLength="100"/>')
+    mesh = (f'<g opacity=".55"><path d="{"".join(edges)}" stroke="{LINE}" stroke-width=".8" fill="none"/>'
+            + ''.join(signals)
+            + ''.join(f'<circle cx="{x_:.0f}" cy="{y_:.0f}" r="2.2" fill="{LINE}"/>' for layer in nodes for x_, y_ in layer)
+            + '</g>')
+
+    # --- left: name, cycling role, terminal of facts
+    first, *rest = p['name'].split(' ')
+    last = ' '.join(rest)
+    n = len(roles)
+    cycle = ''.join(f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="38" y="182">{x(r)}</text>'
+                    for i, r in enumerate(roles))
+
+    contrib = None
+    path = ROOT / 'data/contributions.json'
+    if path.exists():
+        contrib = json.loads(path.read_text())
+    total = contrib['total'] if contrib else 0
+    term = [('$ FOCUS', 'AGENTS · EVALS · ML · PYTHON BACKENDS'),
+            ('$ FINREL', 'BENCHMARK: DO AGENTS KEEP BANK CONTROLS?'),
+            ('$ GIT LOG --SINCE=1Y', f'{total:,} CONTRIBUTIONS AND COUNTING'),
+            ('$ STATUS', h_['status'].upper())]
+    tx, ty = 38, 222
+    term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="404" height="{30 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
+                + ''.join(f'<circle cx="{tx + 6 + i * 13}" cy="{ty + 13}" r="4" fill="{c}"/>' for i, c in enumerate(['#e0605a', AMBER, SAGE])))
+    term_css = ''
+    for i, (cmd, out) in enumerate(term):
+        y0 = ty + 38 + i * 34
+        start = 1.2 + i * 1.1
+        term_svg += (f'<g class="ln" style="animation-delay:{start:.1f}s">'
+                     f'<text x="{tx}" y="{y0}" font-size="13" letter-spacing="1.2" fill="{AMBER}">{x(cmd)}</text>'
+                     f'<text x="{tx}" y="{y0 + 16}" font-size="15" letter-spacing=".8" fill="{SAGE if i == 3 else INK}">{x(out)}</text></g>')
+    caret_y = ty + 38 + len(term) * 34 - 26
+    term_svg += f'<rect class="caret" x="{tx + 300}" y="{caret_y}" width="8" height="15" fill="{YELLOW}"/>'
+
+    left = (
+        f'<text x="38" y="58" font-size="14" letter-spacing="4" fill="{AMBER}">BENGALURU, INDIA · AI / ML / AGENTS</text>'
+        f'<clipPath id="nm"><text x="34" y="122" font-size="70" letter-spacing="2">{x(first)}</text></clipPath>'
+        f'<text class="draw" x="34" y="122" font-size="70" letter-spacing="2" fill="{INK}" stroke="{YELLOW}" stroke-width="1.2">{x(first)}</text>'
+        f'<g clip-path="url(#nm)"><rect class="sheen" x="-200" y="60" width="120" height="70" fill="url(#shg)"/></g>'
+        f'<text class="draw2" x="38" y="150" font-size="30" letter-spacing="6" fill="none" stroke="{YELLOW}" stroke-width="1.2">{x(last)}</text>'
+        + cycle + term_svg
+    )
+
+    # --- right: the last year of contributions as an isometric city
+    cx0, cy0 = 598, 186                      # where week 0, Sunday sits
+    cw, ch = 4.2, 2.4
+    weeks = contrib['weeks'][-53:] if contrib else []
+    counts = [d['count'] for wk in weeks for d in wk] or [0]
+    top = max(counts) or 1
+    busiest = max((d for wk in weeks for d in wk), key=lambda d: d['count'], default=None)
+    shades = {'NONE': ('#1b2420', '#141b18', '#18201c'), 'FIRST_QUARTILE': ('#8a6a2e', '#5b4320', '#6f5226'),
+              'SECOND_QUARTILE': ('#c08a3a', '#8f6327', '#a5732e'), 'THIRD_QUARTILE': ('#f0b45e', AMBER, '#c58a3c'),
+              'FOURTH_QUARTILE': ('#ffe27a', YELLOW, '#d9a826')}
+    cells = []
+    for wi, wk in enumerate(weeks):
+        for day in wk:
+            d = dt.date.fromisoformat(day['date'])
+            wd = (d.weekday() + 1) % 7
+            cells.append((wi, wd, day))
+    cells.sort(key=lambda c: (c[0] + c[1], c[1]))
+    city = []
+    for wi, wd, day in cells:
+        bx = cx0 + (wi - wd) * cw
+        by = cy0 + (wi + wd) * ch
+        hgt = 2 + (day['count'] / top) ** .7 * 74 if day['count'] else 1.4
+        t_, l_, r_ = shades.get(day['level'], shades['NONE'])
+        # base diamond corners: n (top), e, s, w
+        n_, e_, s_, w_ = (bx, by), (bx + cw, by + ch), (bx, by + 2 * ch), (bx - cw, by + ch)
+        up = lambda pt: (pt[0], pt[1] - hgt)
+        def poly(pts, fill):
+            return f'<polygon points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}" fill="{fill}"/>'
+        delay = (wi + wd) * 22
+        city.append(f'<g class="bar" style="animation-delay:{delay}ms">'
+                    + poly([w_, s_, up(s_), up(w_)], l_)
+                    + poly([s_, e_, up(e_), up(s_)], r_)
+                    + poly([up(n_), up(e_), up(s_), up(w_)], t_)
+                    + '</g>')
+    city_label = (f'<text x="830" y="58" text-anchor="end" font-size="14" letter-spacing="3" fill="{AMBER}">LAST 12 MONTHS ON GITHUB</text>'
+                  f'<text x="830" y="96" text-anchor="end" font-size="40" letter-spacing="1" fill="{INK}">{total:,}</text>'
+                  f'<text x="830" y="114" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">CONTRIBUTIONS</text>')
+    if busiest and busiest['count']:
+        bd = dt.date.fromisoformat(busiest['date'])
+        city_label += (f'<text x="830" y="372" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">'
+                       f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper() + '</text>')
+    right = city_label + f'<g class="city">{"".join(city)}</g>' + f'<rect class="scan" x="440" y="0" width="70" height="{h}" fill="url(#scan)"/>'
+
+    css = (
+        f'text {{ font-family: {font}; }}'
+        '.sig { fill: none; stroke-width: 1.6; stroke-dasharray: 8 92; stroke-linecap: round; animation: sig 5s linear infinite; }'
+        '@keyframes sig { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }'
+        '.draw { stroke-dasharray: 600; stroke-dashoffset: 600; fill-opacity: 0; animation: draw 2.4s ease-out .2s forwards; }'
+        '@keyframes draw { 60% { stroke-dashoffset: 0; fill-opacity: 0; } 100% { stroke-dashoffset: 0; fill-opacity: 1; } }'
+        '.draw2 { opacity: 0; animation: fadein 1s ease-out 1.4s forwards; } @keyframes fadein { to { opacity: 1; } }'
+        '.sheen { animation: sheen 6s ease-in-out 2.6s infinite; } @keyframes sheen { 0% { transform: translateX(0); } 40%, 100% { transform: translateX(700px); } }'
+        f'.role {{ font-size: 28px; letter-spacing: 2px; fill: {YELLOW}; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
+        f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
+        f'{100 / n:.2f}% {{ opacity: 0; }} 100% {{ opacity: 0; }} }}'
+        '.ln { opacity: 0; animation: ln .5s steps(4) forwards; } @keyframes ln { to { opacity: 1; } }'
+        '.caret { animation: caret 1s steps(1) infinite; } @keyframes caret { 50% { opacity: 0; } }'
+        '.bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); animation: rise .9s cubic-bezier(.2,.8,.2,1) forwards; }'
+        '@keyframes rise { to { transform: scaleY(1); } }'
+        '.scan { mix-blend-mode: screen; animation: scan 7s ease-in-out 3s infinite; } @keyframes scan { 0% { transform: translateX(0); opacity: 0; } 10% { opacity: 1; } 60% { transform: translateX(420px); opacity: 1; } 70%, 100% { transform: translateX(420px); opacity: 0; } }'
+        '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .draw { stroke-dashoffset: 0; fill-opacity: 1; }'
+        ' .draw2, .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .scan, .sig { display: none; } }'
+    )
+    alt = (f'{p["name"]}: ' + ', '.join(roles) + '. Focus: agents, evals, ML and Python backends. FinRel, a benchmark '
+           f'for whether AI agents keep bank controls. {total:,} contributions in the last 12 months, shown as a 3D city of '
+           f'daily bars. {h_["status"]}.')
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(alt)}">'
+        f'<title>{x(alt)}</title><style>{css}</style><defs>'
+        f'<radialGradient id="vg" cx="28%" cy="50%" r="60%"><stop offset="0" stop-color="{BG}" stop-opacity=".92"/><stop offset="1" stop-color="{BG}" stop-opacity="0"/></radialGradient>'
+        '<linearGradient id="shg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6cf" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+        f'<linearGradient id="scan" x1="0" x2="1"><stop offset="0" stop-color="{YELLOW}" stop-opacity="0"/><stop offset=".5" stop-color="{YELLOW}" stop-opacity=".16"/><stop offset="1" stop-color="{YELLOW}" stop-opacity="0"/></linearGradient>'
+        f'<clipPath id="fr"><rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="14"/></clipPath></defs>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{BG}"/>'
+        f'<g clip-path="url(#fr)">{mesh}<rect width="{w}" height="{h}" fill="url(#vg)"/>{right}{left}</g>'
+        f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="none" stroke="{AMBER}" stroke-opacity=".45"/>'
+        '</svg>\n'
+    )
+    return svg, alt
