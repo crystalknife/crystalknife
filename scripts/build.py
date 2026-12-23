@@ -21,8 +21,8 @@ PANEL = '#141414'
 LINE = '#2a2a2a'
 INK = '#f5f5f5'
 MUTED = '#a3a3a3'
-AMBER = '#ff3b3b'   # red: titles, borders, accents (palette: red, black, white, green)
-YELLOW = '#22c55e'   # green: highlights
+AMBER = '#22c55e'   # green: titles, borders, accents (palette: black, white, green; no red)
+YELLOW = '#4ade80'   # lighter green: highlights
 SAGE = '#86efac'
 # Every card's text is set in JetBrains Mono (SIL OFL, assets/fonts). SVGs shown as images can't load
 # web fonts, so small subsets of the regular and bold weights are embedded in each SVG by with_font().
@@ -62,7 +62,7 @@ def frame(w: int, h: int, body: str, title: str, style: str = '') -> str:
 
 # ---------------------------------------------------------------- work map
 
-PROJECT_COLORS = [AMBER, YELLOW, INK, '#ff8080', SAGE, '#bdbdbd']
+PROJECT_COLORS = [AMBER, INK, SAGE, '#a3a3a3', YELLOW, '#d4d4d4']
 
 
 def workmap(p: dict) -> tuple[str, str]:
@@ -148,7 +148,7 @@ def heatmap(p: dict) -> tuple[str, str]:
     cell, gap = 12, 3
     left, top = 44, 46
     levels = {'NONE': '#1a1a1a', 'FIRST_QUARTILE': '#14532d', 'SECOND_QUARTILE': '#15803d',
-              'THIRD_QUARTILE': YELLOW, 'FOURTH_QUARTILE': AMBER}   # busiest days in red, as in the banner city
+              'THIRD_QUARTILE': AMBER, 'FOURTH_QUARTILE': SAGE}   # busiest days in the brightest green, as in the banner city
     cells, months = [], []
     if data:
         weeks = data['weeks'][-53:]

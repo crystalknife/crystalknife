@@ -399,8 +399,8 @@ def core(p: dict) -> tuple[str, str]:
     w, h = 860, 400
     font = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"   # embedded by build.py
     BG, PANEL, LINE, INK, MUTED = '#0a0a0a', '#141414', '#2a2a2a', '#f5f5f5', '#a3a3a3'
-    RED, GREEN, MINT = '#ff3b3b', '#22c55e', '#86efac'   # one palette: red, black, white, green
-    AMBER, YELLOW, SAGE = RED, GREEN, MINT
+    GREEN, MINT, DIM = '#22c55e', '#86efac', '#525252'   # one palette: black, white, green (no red)
+    AMBER, YELLOW, SAGE = GREEN, GREEN, MINT
     rnd = random.Random(7)
 
     # --- background: a neural mesh with signals running along some of its edges
@@ -415,7 +415,7 @@ def core(p: dict) -> tuple[str, str]:
             for b in rnd.sample(nodes[li + 1], 3):
                 edges.append(f'M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}')
                 if rnd.random() < .22:
-                    col = rnd.choice([RED, GREEN, INK])
+                    col = rnd.choice([GREEN, MINT, INK])
                     signals.append(f'<path class="sig" style="animation-delay:-{rnd.uniform(0, 6):.2f}s;animation-duration:{rnd.uniform(3.5, 6.5):.2f}s" '
                                    f'd="M{a[0]:.0f} {a[1]:.0f}L{b[0]:.0f} {b[1]:.0f}" stroke="{col}" pathLength="100"/>')
     mesh = (f'<g opacity=".55"><path d="{"".join(edges)}" stroke="{LINE}" stroke-width=".8" fill="none"/>'
@@ -439,14 +439,14 @@ def core(p: dict) -> tuple[str, str]:
             ('$ status', h_['status'])]
     tx, ty = 38, 186
     term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="430" height="{50 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
-                + ''.join(f'<circle cx="{tx + 6 + i * 13}" cy="{ty + 13}" r="4" fill="{c}"/>' for i, c in enumerate([RED, INK, GREEN])))
+                + ''.join(f'<circle cx="{tx + 6 + i * 13}" cy="{ty + 13}" r="4" fill="{c}"/>' for i, c in enumerate([DIM, INK, GREEN])))
     term_css = ''
     for i, (cmd, out) in enumerate(term):
         y0 = ty + 38 + i * 34
         start = 1.2 + i * 1.1
         term_svg += (f'<g class="ln" style="animation-delay:{start:.1f}s">'
                      f'<text x="{tx}" y="{y0}" font-size="11" font-weight="700" fill="{AMBER}">{x(cmd)}</text>'
-                     f'<text x="{tx}" y="{y0 + 16}" font-size="11.5" fill="{GREEN if i == 3 else INK}">{x(out)}</text></g>')
+                     f'<text x="{tx}" y="{y0 + 16}" font-size="11.5" fill="{MINT if i == 3 else INK}">{x(out)}</text></g>')
     prompt_y = ty + 38 + len(term) * 34
     term_svg += (f'<g class="ln" style="animation-delay:{1.2 + len(term) * 1.1:.1f}s">'
                  f'<text x="{tx}" y="{prompt_y}" font-size="11" font-weight="700" fill="{AMBER}">$</text>'
@@ -468,7 +468,7 @@ def core(p: dict) -> tuple[str, str]:
     busiest = max((d for wk in weeks for d in wk), key=lambda d: d['count'], default=None)
     shades = {'NONE': ('#1f1f1f', '#141414', '#191919'), 'FIRST_QUARTILE': ('#22663f', '#14532d', '#184a2b'),
               'SECOND_QUARTILE': ('#2fa45e', '#15803d', '#166b36'), 'THIRD_QUARTILE': ('#6ee7a0', GREEN, '#16a34a'),
-              'FOURTH_QUARTILE': ('#ff8a8a', RED, '#c62828')}   # the busiest days rise in red
+              'FOURTH_QUARTILE': ('#dcfce7', MINT, '#4ade80')}   # the busiest days rise in the brightest green
     cells = []
     for wi, wk in enumerate(weeks):
         for day in wk:
