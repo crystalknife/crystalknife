@@ -55,6 +55,11 @@
       "url": "mailto:balasubrahmanya.g@gmail.com"
     },
     {
+      "label": "Instagram",
+      "icon": "instagram",
+      "url": "https://www.instagram.com/bala.subrahmanyaa"
+    },
+    {
       "label": "FinRel results",
       "icon": "chart",
       "url": "https://agent-reliability-lab.pages.dev/"
@@ -209,7 +214,41 @@
   "certifications": [
     "Machine Learning Specialization · Stanford Online and DeepLearning.AI",
     "Deep Learning Specialization · DeepLearning.AI",
-    "Check Point certification"
+    "Cybersecurity · Check Point"
   ],
-  "findme_title": "Find me on"
+  "findme_title": "Find me on",
+  "featured": {
+    "window": "~/research/finrel",
+    "url": "https://agent-reliability-lab.pages.dev/",
+    "title": "FinRel · do AI agents keep bank controls?",
+    "subtitle": "My open benchmark for how reliably AI agents finish multi-step banking tasks",
+    "stats": [
+      {
+        "value": "10",
+        "label": "tasks in a simulated bank"
+      },
+      {
+        "value": "9",
+        "label": "published experiments"
+      },
+      {
+        "value": "260",
+        "label": "recorded trials"
+      },
+      {
+        "value": "33.8%",
+        "label": "trial success rate, pooled"
+      }
+    ],
+    "pipeline": [
+      "task",
+      "agent",
+      "5 bank tools",
+      "trajectory",
+      "rule checker",
+      "verdict"
+    ],
+    "note": "No LLM judge: cited numbers must appear in tool output, and failures fall into 6 types.",
+    "source": "Numbers from agent-reliability-lab.pages.dev, read 23 Dec 2026 · per-experiment rates differ."
+  }
 }

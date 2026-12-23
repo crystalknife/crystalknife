@@ -278,7 +278,7 @@ def button(b: dict) -> str:
 
 
 
-# ---------------------------------------------------------------- contribution radar
+# ---------------------------------------------------------------- featured research
 
 DIM = '#525252'
 
@@ -291,73 +291,47 @@ def _window(x0: float, y0: float, w: float, h: float, title: str) -> str:
             + f'<text x="{x0 + w / 2}" y="{y0 + 21.5}" text-anchor="middle" font-size="12" fill="{MUTED}">{x(title)}</text>')
 
 
-def _radar(cx: float, cy: float, r: float, axes: list[tuple[str, str, float]], delay: float) -> str:
-    """axes: (label, value text, share 0..1). Rings at quarters, labels outside the rim."""
-    n = len(axes)
-    pt = lambda i, k: (cx + k * r * math.sin(2 * math.pi * i / n), cy - k * r * math.cos(2 * math.pi * i / n))
-    out = []
-    for ring in (.25, .5, .75, 1):
-        pts = ' '.join(f'{a:.1f},{b:.1f}' for a, b in (pt(i, ring) for i in range(n)))
-        out.append(f'<polygon points="{pts}" fill="none" stroke="{LINE if ring == 1 else "#222"}" '
-                   f'{"" if ring == 1 else "stroke-dasharray=\"3 4\""}/>')
-    for i in range(n):
-        a, b = pt(i, 1)
-        out.append(f'<line x1="{cx}" y1="{cy}" x2="{a:.1f}" y2="{b:.1f}" stroke="#222"/>')
-    shape = [pt(i, max(.06, s)) for i, (_, _, s) in enumerate(axes)]
-    pts = ' '.join(f'{a:.1f},{b:.1f}' for a, b in shape)
-    out.append(f'<g class="rd" style="animation-delay:{delay}s; transform-origin:{cx}px {cy}px">'
-               f'<polygon points="{pts}" fill="{AMBER}" fill-opacity=".18" stroke="{SAGE}" stroke-width="2" stroke-linejoin="round"/>'
-               + ''.join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4.5" fill="{SAGE}" stroke="{PANEL}" stroke-width="1.5"/>' for a, b in shape)
-               + '</g>')
-    for i, (label, val, _) in enumerate(axes):
-        a, b = pt(i, 1.16)
-        sx = math.sin(2 * math.pi * i / n)
-        anchor = 'middle' if abs(sx) < .3 else ('start' if sx > 0 else 'end')
-        dy = -4 if b < cy - r * .5 else (12 if b > cy + r * .5 else 4)
-        out.append(f'<text x="{a:.1f}" y="{b + dy:.1f}" text-anchor="{anchor}" font-size="11">'
-                   f'<tspan font-weight="700" fill="{AMBER}">{x(label.upper())}</tspan>'
-                   f'<tspan fill="{INK}" dx="7">{x(val)}</tspan></text>')
-    return ''.join(out)
+def featured(p: dict) -> tuple[str, str]:
+    """Featured research: FinRel's published headline numbers and how it grades an agent.
 
-
-def radar(p: dict) -> tuple[str, str]:
-    """Two radars from real data: the year's contribution types, and the language mix of my public repos."""
-    path = ROOT / 'data/contributions.json'
-    data = json.loads(path.read_text()) if path.exists() else {}
-    w, h = 860, 380
-    win_w, win_h = 400, 348
-    body = _window(24, 16, win_w, win_h, '~/github/contributions.radar') + _window(436, 16, win_w, win_h, '~/github/languages.radar')
-    alt_parts = []
-    types = data.get('types')
-    if types:
-        top = max(types.values()) or 1
-        axes = [(k, f'{v:,}', math.sqrt(v / top)) for k, v in types.items()]
-        body += _radar(224, 196, 82, axes, .2)
-        most = max(types, key=types.get)
-        body += (f'<text x="48" y="344" font-size="11" fill="{MUTED}">most: {x(most)} · last 12 months · '
-                 f'square-root scale</text>')
-        alt_parts.append('Contributions in the last 12 months: ' + ', '.join(f'{k} {v:,}' for k, v in types.items()))
-    else:
-        body += f'<text x="224" y="200" text-anchor="middle" font-size="12" fill="{MUTED}">filled in by the next daily refresh</text>'
-    langs = data.get('languages')
-    if langs:
-        total = sum(langs.values()) or 1
-        top6 = list(langs.items())[:6]
-        while len(top6) < 3:
-            top6.append(('—', 0))
-        best = top6[0][1] / total or 1
-        pct = lambda v: '<1%' if 0 < v / total < .005 else f'{v / total:.0%}'
-        axes = [(k, pct(v), math.sqrt((v / total) / best)) for k, v in top6]
-        body += _radar(636, 196, 82, axes, .6)
-        body += (f'<text x="460" y="344" font-size="11" fill="{MUTED}">share of code in my '
-                 f'{data.get("repos", 0)} public repos · square-root scale</text>')
-        alt_parts.append('Languages by share of code across my public repositories: '
-                         + ', '.join(f'{k} {pct(v)}' for k, v in top6 if v))
-    else:
-        body += f'<text x="636" y="200" text-anchor="middle" font-size="12" fill="{MUTED}">filled in by the next daily refresh</text>'
-    style = (f'text {{ font-family: {SANS}; }}' '.rd { transform: scale(0); animation: rd 1s cubic-bezier(.2,.8,.2,1) forwards; }'
-             '@keyframes rd { to { transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .rd { transform: none; } }')
-    alt = 'Contribution radar. ' + ('. '.join(alt_parts) if alt_parts else 'Numbers appear after the next daily refresh.')
+    The numbers come from profile.json ("featured"), copied from the project's results page with the date
+    they were read, so the card never claims more than that page shows.
+    """
+    f = p['featured']
+    w, h = 860, 330
+    body = _window(24, 16, w - 48, h - 32, f['window'])
+    body += (f'<text x="48" y="86" font-size="17" font-weight="700" fill="{INK}">{x(f["title"])}</text>'
+             f'<text x="48" y="108" font-size="11.5" fill="{MUTED}">{x(f["subtitle"])}</text>')
+    # headline numbers
+    for i, s in enumerate(f['stats']):
+        sx = 48 + i * 170
+        body += (f'<g class="st" style="animation-delay:{.2 + i * .15:.2f}s">'
+                 f'<text x="{sx}" y="160" font-size="34" font-weight="700" fill="{AMBER if i == len(f["stats"]) - 1 else INK}">{x(s["value"])}</text>'
+                 f'<text x="{sx}" y="180" font-size="11" fill="{MUTED}">{x(s["label"])}</text></g>')
+    # how a trial is graded: a pipeline with a pulse running through it
+    steps = f['pipeline']
+    n = len(steps)
+    bw, gap, y0 = 112, (w - 96 - n * 112) / (n - 1), 214
+    for i, s in enumerate(steps):
+        bx = 48 + i * (bw + gap)
+        last = i == n - 1
+        body += (f'<rect x="{bx:.1f}" y="{y0}" width="{bw}" height="34" rx="8" fill="{BG}" stroke="{AMBER if last else LINE}"/>'
+                 f'<text x="{bx + bw / 2:.1f}" y="{y0 + 21.5}" text-anchor="middle" font-size="11" fill="{AMBER if last else INK}">{x(s)}</text>')
+        if not last:
+            ax = bx + bw
+            body += (f'<line x1="{ax + 3:.1f}" y1="{y0 + 17}" x2="{ax + gap - 4:.1f}" y2="{y0 + 17}" stroke="{DIM}"/>'
+                     f'<path d="M{ax + gap - 8:.1f} {y0 + 13} L{ax + gap - 3:.1f} {y0 + 17} L{ax + gap - 8:.1f} {y0 + 21}" fill="none" stroke="{DIM}"/>')
+    track = w - 96 - bw
+    body += f'<circle class="pulse" cx="{48 + bw / 2}" cy="{y0 + 17}" r="3.5" fill="{SAGE}"/>'
+    body += (f'<text x="48" y="276" font-size="11.5" fill="{INK}">{x(f["note"])}</text>'
+             f'<text x="48" y="298" font-size="10.5" fill="{MUTED}">{x(f["source"])}</text>')
+    style = (f'text {{ font-family: {SANS}; }}'
+             '.st { opacity: 0; animation: in .5s ease forwards; } @keyframes in { to { opacity: 1; } }'
+             f'.pulse {{ animation: run 4s cubic-bezier(.5,0,.5,1) infinite; }} @keyframes run {{ 0% {{ transform: translateX(0); opacity: 0; }} '
+             f'8% {{ opacity: 1; }} 85% {{ opacity: 1; }} 100% {{ transform: translateX({track:.0f}px); opacity: 0; }} }}'
+             '@media (prefers-reduced-motion: reduce) { .st { opacity: 1; } .pulse { display: none; } }')
+    alt = (f'{f["title"]}' + ('' if f['title'].endswith('?') else '.') + ' ' + ', '.join(f'{s["value"]} {s["label"]}' for s in f['stats'])
+           + '. Each trial goes: ' + ' to '.join(steps) + f'. {f["note"]} {f["source"]}')
     return frame(w, h, body, alt, style), alt
 
 
@@ -408,6 +382,7 @@ def expertise(p: dict) -> tuple[str, str]:
 # ---------------------------------------------------------------- find me on
 
 SOCIAL_ICONS = {
+    'instagram': f'<g transform="translate(-16,-16) scale(1.3333)"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" fill="#E4405F"/></g>',
     'in': '<rect x="-17" y="-17" width="34" height="34" rx="7" fill="#0A66C2"/>'
           f'<text x="0" y="7.5" text-anchor="middle" font-family="{SANS}" font-size="21" font-weight="700" fill="#ffffff">in</text>',
     'mail': f'<rect x="-17" y="-12" width="34" height="24" rx="4" fill="none" stroke="{INK}" stroke-width="2.2"/>'
@@ -457,7 +432,7 @@ def readme(p: dict, alts: dict) -> str:
   <a href="https://{x(p["website"])}/"><img src="./svg/banner.svg" width="860" alt="{x(alts["banner"])}" /></a>
 </p>
 
-''' + plaque + card('heatmap', 'heatmap') + card('radar', 'radar') + card('toolbox', 'toolbox')
+''' + plaque + card('heatmap', 'heatmap') + f'<p align="center">\n  <a href="{x(p["featured"]["url"])}"><img src="./svg/featured.svg" width="860" alt="{x(alts["featured"])}" /></a>\n</p>\n\n' + card('toolbox', 'toolbox')
             + card('expertise', 'expertise') + card('workmap', 'map') + f'''<p align="center">
   <img src="./svg/findme.svg" width="860" alt="{x(p.get('findme_title', 'Find me on'))}" />
 </p>
@@ -466,7 +441,7 @@ def readme(p: dict, alts: dict) -> str:
 {socials}
 </p>
 
-<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map and the contribution radar refresh every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
+<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map refreshes every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
 ''')
 
 
@@ -477,7 +452,7 @@ def main() -> None:
         old.unlink()
     alts = {}
     for name, fn, key in [('workmap', workmap, 'map'), ('heatmap', heatmap, 'heatmap'), ('toolbox', toolbox, 'toolbox'),
-                          ('radar', radar, 'radar'), ('expertise', expertise, 'expertise')]:
+                          ('featured', featured, 'featured'), ('expertise', expertise, 'expertise')]:
         svg, alt = fn(p)
         (SVG / f'{name}.svg').write_text(svg)
         alts[key] = alt

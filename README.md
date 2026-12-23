@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="./svg/radar.svg" width="860" alt="Contribution radar. Contributions in the last 12 months: commits 685, pull requests 106, issues 20, code reviews 66, new repos 6, private 12. Languages by share of code across my public repositories: Python 83%, TypeScript 12%, JavaScript 2%, Java 2%, CSS 1%, HTML 1%" />
+  <a href="https://agent-reliability-lab.pages.dev/"><img src="./svg/featured.svg" width="860" alt="FinRel · do AI agents keep bank controls? 10 tasks in a simulated bank, 9 published experiments, 260 recorded trials, 33.8% trial success rate, pooled. Each trial goes: task to agent to 5 bank tools to trajectory to rule checker to verdict. No LLM judge: cited numbers must appear in tool output, and failures fall into 6 types. Numbers from agent-reliability-lab.pages.dev, read 23 Dec 2026 · per-experiment rates differ." /></a>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="./svg/expertise.svg" width="860" alt="Technical expertise. Machine learning: deep learning, reinforcement learning, PyTorch, scikit-learn, Hugging Face, NumPy, pandas. LLMs and agents: LangChain, LangGraph, LangSmith, LLM evals, RAG with pgvector and Pinecone, prompt engineering, fine-tuning, Ollama. Backend: Python, FastAPI, Flask, Java, SQL, PostgreSQL. Cloud and DevOps: AWS, Docker, Linux, Git, GitHub Actions, CI/CD. Security: networking, cybersecurity. Certified: Machine Learning Specialization · Stanford Online and DeepLearning.AI; Deep Learning Specialization · DeepLearning.AI; Check Point certification" />
+  <img src="./svg/expertise.svg" width="860" alt="Technical expertise. Machine learning: deep learning, reinforcement learning, PyTorch, scikit-learn, Hugging Face, NumPy, pandas. LLMs and agents: LangChain, LangGraph, LangSmith, LLM evals, RAG with pgvector and Pinecone, prompt engineering, fine-tuning, Ollama. Backend: Python, FastAPI, Flask, Java, SQL, PostgreSQL. Cloud and DevOps: AWS, Docker, Linux, Git, GitHub Actions, CI/CD. Security: networking, cybersecurity. Certified: Machine Learning Specialization · Stanford Online and DeepLearning.AI; Deep Learning Specialization · DeepLearning.AI; Cybersecurity · Check Point" />
 </p>
 
 <p align="center">
@@ -31,7 +31,8 @@
 <a href="https://balasubrahmanya-portfolio.pages.dev/"><img src="./svg/social-0.svg" height="96" alt="Portfolio" /></a>
 <a href="https://www.linkedin.com/in/balasubrahmanya-a-g-77965628b"><img src="./svg/social-1.svg" height="96" alt="LinkedIn" /></a>
 <a href="mailto:balasubrahmanya.g@gmail.com"><img src="./svg/social-2.svg" height="96" alt="Email" /></a>
-<a href="https://agent-reliability-lab.pages.dev/"><img src="./svg/social-3.svg" height="96" alt="FinRel results" /></a>
+<a href="https://www.instagram.com/bala.subrahmanyaa"><img src="./svg/social-3.svg" height="96" alt="Instagram" /></a>
+<a href="https://agent-reliability-lab.pages.dev/"><img src="./svg/social-4.svg" height="96" alt="FinRel results" /></a>
 </p>
 
-<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map and the contribution radar refresh every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
+<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map refreshes every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
