@@ -278,7 +278,7 @@ def hero(p: dict) -> tuple[str, str]:
     pill_w = 32 + len(status) * 5.9
     left = (
         f'<text x="40" y="66" font-size="14" letter-spacing="3.5" fill="{AMBER}">{x(h_.get("scene", ""))}</text>'
-        f'<text x="40" y="128" font-size="54" letter-spacing="1.5" fill="{INK}">{x(p["name"])}</text>'
+        f'<text x="40" y="126" font-size="50" letter-spacing="1.5" fill="{INK}">{x(p["name"])}</text>'
         + cycle + pitch +
         f'<g transform="translate(40,240)"><rect width="{pill_w:.0f}" height="24" rx="12" fill="{PANEL}" stroke="{LINE}"/>'
         f'<circle class="dot" cx="14" cy="12" r="4" fill="{SAGE}"/>'
