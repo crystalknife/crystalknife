@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://agent-reliability-lab.pages.dev/"><img src="./svg/featured.svg" width="860" alt="FinRel · do AI agents keep bank controls? 10 tasks in a simulated bank, 9 published experiments, 260 recorded trials, 33.8% trial success rate, pooled. Each trial goes: task to agent to 5 bank tools to trajectory to rule checker to verdict. No LLM judge: cited numbers must appear in tool output, and failures fall into 6 types. Numbers from agent-reliability-lab.pages.dev, read 23 Dec 2026 · per-experiment rates differ." /></a>
+  <a href="https://agent-reliability-lab.pages.dev/"><img src="./svg/featured.svg" width="860" alt="FinRel · do AI agents keep bank controls? 10 tasks, simulated bank, 9 published experiments, 260 recorded trials, 33.8% trial success rate, pooled. Each trial goes: task to agent to 5 bank tools to trajectory to rule checker to verdict. No LLM judge: cited numbers must appear in tool output, and failures fall into 6 types. Numbers from agent-reliability-lab.pages.dev, read 23 Dec 2026 · per-experiment rates differ." /></a>
 </p>
 
 <p align="center">

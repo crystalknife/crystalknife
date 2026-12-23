@@ -298,13 +298,13 @@ def featured(p: dict) -> tuple[str, str]:
     they were read, so the card never claims more than that page shows.
     """
     f = p['featured']
-    w, h = 860, 330
+    w, h = 860, 336
     body = _window(24, 16, w - 48, h - 32, f['window'])
     body += (f'<text x="48" y="86" font-size="17" font-weight="700" fill="{INK}">{x(f["title"])}</text>'
              f'<text x="48" y="108" font-size="11.5" fill="{MUTED}">{x(f["subtitle"])}</text>')
     # headline numbers
     for i, s in enumerate(f['stats']):
-        sx = 48 + i * 170
+        sx = 48 + i * 192
         body += (f'<g class="st" style="animation-delay:{.2 + i * .15:.2f}s">'
                  f'<text x="{sx}" y="160" font-size="34" font-weight="700" fill="{AMBER if i == len(f["stats"]) - 1 else INK}">{x(s["value"])}</text>'
                  f'<text x="{sx}" y="180" font-size="11" fill="{MUTED}">{x(s["label"])}</text></g>')
@@ -322,9 +322,10 @@ def featured(p: dict) -> tuple[str, str]:
             body += (f'<line x1="{ax + 3:.1f}" y1="{y0 + 17}" x2="{ax + gap - 4:.1f}" y2="{y0 + 17}" stroke="{DIM}"/>'
                      f'<path d="M{ax + gap - 8:.1f} {y0 + 13} L{ax + gap - 3:.1f} {y0 + 17} L{ax + gap - 8:.1f} {y0 + 21}" fill="none" stroke="{DIM}"/>')
     track = w - 96 - bw
-    body += f'<circle class="pulse" cx="{48 + bw / 2}" cy="{y0 + 17}" r="3.5" fill="{SAGE}"/>'
-    body += (f'<text x="48" y="276" font-size="11.5" fill="{INK}">{x(f["note"])}</text>'
-             f'<text x="48" y="298" font-size="10.5" fill="{MUTED}">{x(f["source"])}</text>')
+    body += (f'<line x1="{48 + bw / 2}" y1="{y0 + 44}" x2="{w - 48 - bw / 2}" y2="{y0 + 44}" stroke="{LINE}" stroke-dasharray="2 4"/>'
+             f'<circle class="pulse" cx="{48 + bw / 2}" cy="{y0 + 44}" r="3" fill="{SAGE}"/>')
+    body += (f'<text x="48" y="282" font-size="11.5" fill="{INK}">{x(f["note"])}</text>'
+             f'<text x="48" y="302" font-size="10.5" fill="{MUTED}">{x(f["source"])}</text>')
     style = (f'text {{ font-family: {SANS}; }}'
              '.st { opacity: 0; animation: in .5s ease forwards; } @keyframes in { to { opacity: 1; } }'
              f'.pulse {{ animation: run 4s cubic-bezier(.5,0,.5,1) infinite; }} @keyframes run {{ 0% {{ transform: translateX(0); opacity: 0; }} '
