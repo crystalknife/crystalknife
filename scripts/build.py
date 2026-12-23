@@ -16,14 +16,14 @@ ROOT = Path(__file__).resolve().parent.parent
 SVG = ROOT / 'svg'
 
 # Palette, shared with the portfolio's Film page: deep green-black, amber, yellow, sage.
-BG = '#0b0f0d'
-PANEL = '#111815'
-LINE = '#23302a'
-INK = '#e8ece9'
-MUTED = '#8b9a92'
-AMBER = '#e3a04a'
-YELLOW = '#f2c42b'
-SAGE = '#8fb5a2'
+BG = '#0a0a0a'
+PANEL = '#141414'
+LINE = '#2a2a2a'
+INK = '#f5f5f5'
+MUTED = '#a3a3a3'
+AMBER = '#ff3b3b'   # red: titles, borders, accents (palette: red, black, white, green)
+YELLOW = '#22c55e'   # green: highlights
+SAGE = '#86efac'
 # Every card's text is set in Bebas Neue (SIL OFL, assets/fonts). SVGs shown as images can't load
 # web fonts, so a small subset of the font is embedded in each SVG by with_font().
 DISPLAY = "'Bebas Neue', Oswald, 'Arial Narrow', Impact, sans-serif"
@@ -60,7 +60,7 @@ def frame(w: int, h: int, body: str, title: str, style: str = '') -> str:
 
 # ---------------------------------------------------------------- work map
 
-PROJECT_COLORS = [YELLOW, '#ff8a1f', SAGE, '#7fb8e6', '#d68fd6', '#e0605a']
+PROJECT_COLORS = [AMBER, YELLOW, INK, '#ff8080', SAGE, '#bdbdbd']
 
 
 def workmap(p: dict) -> tuple[str, str]:
@@ -145,8 +145,8 @@ def heatmap(p: dict) -> tuple[str, str]:
     w, h = 860, 172
     cell, gap = 12, 3
     left, top = 44, 46
-    levels = {'NONE': '#18211d', 'FIRST_QUARTILE': '#5b4320', 'SECOND_QUARTILE': '#8f6327',
-              'THIRD_QUARTILE': AMBER, 'FOURTH_QUARTILE': YELLOW}
+    levels = {'NONE': '#1a1a1a', 'FIRST_QUARTILE': '#14532d', 'SECOND_QUARTILE': '#15803d',
+              'THIRD_QUARTILE': YELLOW, 'FOURTH_QUARTILE': AMBER}   # busiest days in red, as in the banner city
     cells, months = [], []
     if data:
         weeks = data['weeks'][-53:]
