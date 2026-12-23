@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 from html import escape
 from pathlib import Path
 
@@ -276,6 +277,164 @@ def button(b: dict) -> str:
     )
 
 
+
+# ---------------------------------------------------------------- contribution radar
+
+DIM = '#525252'
+
+
+def _window(x0: float, y0: float, w: float, h: float, title: str) -> str:
+    """A terminal window: panel, title bar with three dots and a path as its title."""
+    return (f'<rect x="{x0}" y="{y0}" width="{w}" height="{h}" rx="12" fill="{PANEL}" stroke="{LINE}"/>'
+            f'<line x1="{x0}" y1="{y0 + 34}" x2="{x0 + w}" y2="{y0 + 34}" stroke="{LINE}"/>'
+            + ''.join(f'<circle cx="{x0 + 20 + i * 16}" cy="{y0 + 17}" r="5" fill="{c}"/>' for i, c in enumerate([DIM, INK, AMBER]))
+            + f'<text x="{x0 + w / 2}" y="{y0 + 21.5}" text-anchor="middle" font-size="12" fill="{MUTED}">{x(title)}</text>')
+
+
+def _radar(cx: float, cy: float, r: float, axes: list[tuple[str, str, float]], delay: float) -> str:
+    """axes: (label, value text, share 0..1). Rings at quarters, labels outside the rim."""
+    n = len(axes)
+    pt = lambda i, k: (cx + k * r * math.sin(2 * math.pi * i / n), cy - k * r * math.cos(2 * math.pi * i / n))
+    out = []
+    for ring in (.25, .5, .75, 1):
+        pts = ' '.join(f'{a:.1f},{b:.1f}' for a, b in (pt(i, ring) for i in range(n)))
+        out.append(f'<polygon points="{pts}" fill="none" stroke="{LINE if ring == 1 else "#222"}" '
+                   f'{"" if ring == 1 else "stroke-dasharray=\"3 4\""}/>')
+    for i in range(n):
+        a, b = pt(i, 1)
+        out.append(f'<line x1="{cx}" y1="{cy}" x2="{a:.1f}" y2="{b:.1f}" stroke="#222"/>')
+    shape = [pt(i, max(.06, s)) for i, (_, _, s) in enumerate(axes)]
+    pts = ' '.join(f'{a:.1f},{b:.1f}' for a, b in shape)
+    out.append(f'<g class="rd" style="animation-delay:{delay}s; transform-origin:{cx}px {cy}px">'
+               f'<polygon points="{pts}" fill="{AMBER}" fill-opacity=".18" stroke="{SAGE}" stroke-width="2" stroke-linejoin="round"/>'
+               + ''.join(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4.5" fill="{SAGE}" stroke="{PANEL}" stroke-width="1.5"/>' for a, b in shape)
+               + '</g>')
+    for i, (label, val, _) in enumerate(axes):
+        a, b = pt(i, 1.16)
+        sx = math.sin(2 * math.pi * i / n)
+        anchor = 'middle' if abs(sx) < .3 else ('start' if sx > 0 else 'end')
+        dy = -4 if b < cy - r * .5 else (12 if b > cy + r * .5 else 4)
+        out.append(f'<text x="{a:.1f}" y="{b + dy:.1f}" text-anchor="{anchor}" font-size="11">'
+                   f'<tspan font-weight="700" fill="{AMBER}">{x(label.upper())}</tspan>'
+                   f'<tspan fill="{INK}" dx="7">{x(val)}</tspan></text>')
+    return ''.join(out)
+
+
+def radar(p: dict) -> tuple[str, str]:
+    """Two radars from real data: the year's contribution types, and the language mix of my public repos."""
+    path = ROOT / 'data/contributions.json'
+    data = json.loads(path.read_text()) if path.exists() else {}
+    w, h = 860, 380
+    win_w, win_h = 400, 348
+    body = _window(24, 16, win_w, win_h, '~/github/contributions.radar') + _window(436, 16, win_w, win_h, '~/github/languages.radar')
+    alt_parts = []
+    types = data.get('types')
+    if types:
+        top = max(types.values()) or 1
+        axes = [(k, f'{v:,}', math.sqrt(v / top)) for k, v in types.items()]
+        body += _radar(224, 196, 82, axes, .2)
+        most = max(types, key=types.get)
+        body += (f'<text x="48" y="344" font-size="11" fill="{MUTED}">most: {x(most)} · last 12 months · '
+                 f'square-root scale</text>')
+        alt_parts.append('Contributions in the last 12 months: ' + ', '.join(f'{k} {v:,}' for k, v in types.items()))
+    else:
+        body += f'<text x="224" y="200" text-anchor="middle" font-size="12" fill="{MUTED}">filled in by the next daily refresh</text>'
+    langs = data.get('languages')
+    if langs:
+        total = sum(langs.values()) or 1
+        top6 = list(langs.items())[:6]
+        while len(top6) < 3:
+            top6.append(('—', 0))
+        best = top6[0][1] / total or 1
+        pct = lambda v: '<1%' if 0 < v / total < .005 else f'{v / total:.0%}'
+        axes = [(k, pct(v), (v / total) / best) for k, v in top6]
+        body += _radar(636, 196, 82, axes, .6)
+        body += (f'<text x="460" y="344" font-size="11" fill="{MUTED}">share of code across my '
+                 f'{data.get("repos", 0)} public repos</text>')
+        alt_parts.append('Languages by share of code across my public repositories: '
+                         + ', '.join(f'{k} {pct(v)}' for k, v in top6 if v))
+    else:
+        body += f'<text x="636" y="200" text-anchor="middle" font-size="12" fill="{MUTED}">filled in by the next daily refresh</text>'
+    style = ('.rd { transform: scale(0); animation: rd 1s cubic-bezier(.2,.8,.2,1) forwards; }'
+             '@keyframes rd { to { transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .rd { transform: none; } }')
+    alt = 'Contribution radar. ' + ('. '.join(alt_parts) if alt_parts else 'Numbers appear after the next daily refresh.')
+    return frame(w, h, body, alt, style), alt
+
+
+# ---------------------------------------------------------------- technical expertise
+
+
+def expertise(p: dict) -> tuple[str, str]:
+    groups = p['expertise']
+    certs = p.get('certifications', [])
+    w = 860
+    lines = []                                   # (area or '', text) after wrapping to the width
+    for g in groups:
+        text, row = '', []
+        for item in g['items']:
+            cand = (text + ' · ' + item) if text else item
+            if len(cand) * 7.0 > 560:
+                row.append(text)
+                text = item
+            else:
+                text = cand
+        row.append(text)
+        lines += [(g['area'] if i == 0 else '', t) for i, t in enumerate(row)]
+    rows = ''
+    y = 16 + 34 + 32
+    for i, (area, text) in enumerate(lines):
+        if area and i:
+            y += 6
+        rows += (f'<g class="ex" style="animation-delay:{i * 70}ms">'
+                 + (f'<text x="48" y="{y}" font-size="12" font-weight="700" fill="{AMBER}">{x(area)}</text>' if area else '')
+                 + f'<text x="236" y="{y}" font-size="12" fill="{INK}">{x(text)}</text></g>')
+        y += 24
+    if certs:
+        y += 8
+        rows += f'<line x1="48" y1="{y - 14}" x2="{w - 48}" y2="{y - 14}" stroke="{LINE}" stroke-dasharray="3 4"/>'
+        rows += f'<text x="48" y="{y + 4}" font-size="12" font-weight="700" fill="{SAGE}">Certified</text>'
+        for c in certs:
+            rows += f'<text x="236" y="{y + 4}" font-size="11.5" fill="{MUTED}">{x(c)}</text>'
+            y += 20
+    h = y + 22
+    body = _window(24, 16, w - 48, h - 32, p.get('expertise_title', '~/skills/expertise')) + rows
+    style = '.ex { opacity: 0; animation: in .4s ease forwards; } @keyframes in { to { opacity: 1; } }'
+    alt = 'Technical expertise. ' + '. '.join(f'{g["area"]}: ' + ', '.join(g['items']) for g in groups)
+    if certs:
+        alt += '. Certified: ' + '; '.join(certs)
+    return frame(w, h, body, alt, style), alt
+
+
+# ---------------------------------------------------------------- find me on
+
+SOCIAL_ICONS = {
+    'in': '<rect x="-17" y="-17" width="34" height="34" rx="7" fill="#0A66C2"/>'
+          f'<text x="0" y="7.5" text-anchor="middle" font-size="21" font-weight="700" fill="#ffffff">in</text>',
+    'mail': f'<rect x="-17" y="-12" width="34" height="24" rx="4" fill="none" stroke="{INK}" stroke-width="2.2"/>'
+            f'<path d="M-15 -9 L0 3 L15 -9" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>',
+    'globe': f'<circle r="15" fill="none" stroke="{AMBER}" stroke-width="2.2"/><ellipse rx="6.5" ry="15" fill="none" stroke="{AMBER}" stroke-width="2.2"/>'
+             f'<line x1="-15" y1="0" x2="15" y2="0" stroke="{AMBER}" stroke-width="2.2"/>',
+    'chart': f'<rect x="-14" y="2" width="7" height="13" rx="1.5" fill="{AMBER}"/><rect x="-3.5" y="-6" width="7" height="21" rx="1.5" fill="{AMBER}"/>'
+             f'<rect x="7" y="-14" width="7" height="29" rx="1.5" fill="{SAGE}"/>',
+}
+
+
+def findme_heading(p: dict) -> str:
+    w, h = 860, 58
+    t = p.get('findme_title', 'Find me on')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(t)}">'
+            f'<title>{x(t)}</title><text x="{w / 2}" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="{INK}">{x(t)}</text>'
+            f'<line x1="24" y1="48" x2="{w - 24}" y2="48" stroke="{LINE}"/></svg>\n')
+
+
+def social(b: dict) -> str:
+    w, h = 124, 96
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(b["label"])}">'
+            f'<title>{x(b["label"])}</title>'
+            f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{PANEL}" stroke="{LINE}"/>'
+            f'<g transform="translate({w / 2},38)">{SOCIAL_ICONS[b["icon"]]}</g>'
+            f'<text x="{w / 2}" y="80" text-anchor="middle" font-size="11.5" fill="{INK}">{x(b["label"])}</text></svg>\n')
+
 # ---------------------------------------------------------------- README
 
 
@@ -286,29 +445,28 @@ def readme(p: dict, alts: dict) -> str:
     )
     plaque = ('<p align="center">\n  <img src="./svg/plaque.svg" width="860" alt="' + x(alts['plaque']) + '" />\n</p>\n\n'
               if alts.get('plaque') else '')
-    return f'''<!-- Generated by scripts/build.py from profile.json. Edit those, not this file; it is rewritten on every build. -->
+    def card(name, key):
+        return f'<p align="center">\n  <img src="./svg/{name}.svg" width="860" alt="{x(alts[key])}" />\n</p>\n\n'
+    socials = '\n'.join(
+        f'<a href="{x(b["url"])}"><img src="./svg/social-{i}.svg" height="96" alt="{x(b["label"])}" /></a>'
+        for i, b in enumerate(p['buttons'])
+    )
+    return (f'''<!-- Generated by scripts/build.py from profile.json. Edit those, not this file; it is rewritten on every build. -->
 <p align="center">
   <a href="https://{x(p["website"])}/"><img src="./svg/banner.svg" width="860" alt="{x(alts["banner"])}" /></a>
 </p>
 
-{plaque}<p align="center">
-  <img src="./svg/workmap.svg" width="860" alt="{x(alts["map"])}" />
+''' + plaque + card('heatmap', 'heatmap') + card('radar', 'radar') + card('toolbox', 'toolbox')
+            + card('expertise', 'expertise') + card('workmap', 'map') + f'''<p align="center">
+  <img src="./svg/findme.svg" width="860" alt="{x(p.get('findme_title', 'Find me on'))}" />
 </p>
 
 <p align="center">
-  <img src="./svg/toolbox.svg" width="860" alt="{x(alts["toolbox"])}" />
+{socials}
 </p>
 
-<p align="center">
-  <img src="./svg/heatmap.svg" width="860" alt="{x(alts["heatmap"])}" />
-</p>
-
-<p align="center">
-{buttons}
-</p>
-
-<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map refreshes every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
-'''
+<p align="center"><sub>Built by <code>scripts/build.py</code>; the activity map and the contribution radar refresh every day through GitHub Actions. Logos from <a href="https://simpleicons.org/">Simple Icons</a> (CC0).</sub></p>
+''')
 
 
 def main() -> None:
@@ -317,12 +475,14 @@ def main() -> None:
     for old in SVG.glob('*.svg'):
         old.unlink()
     alts = {}
-    for name, fn, key in [('workmap', workmap, 'map'), ('heatmap', heatmap, 'heatmap'), ('toolbox', toolbox, 'toolbox')]:
+    for name, fn, key in [('workmap', workmap, 'map'), ('heatmap', heatmap, 'heatmap'), ('toolbox', toolbox, 'toolbox'),
+                          ('radar', radar, 'radar'), ('expertise', expertise, 'expertise')]:
         svg, alt = fn(p)
         (SVG / f'{name}.svg').write_text(svg)
         alts[key] = alt
     for i, b in enumerate(p['buttons']):
-        (SVG / f'button-{i}.svg').write_text(button(b))
+        (SVG / f'social-{i}.svg').write_text(social(b))
+    (SVG / 'findme.svg').write_text(findme_heading(p))
     import banner  # noqa: E402  (same folder)
     pl, pl_alt = banner.plaque(p)
     alts['plaque'] = pl_alt

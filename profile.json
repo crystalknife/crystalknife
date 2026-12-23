@@ -4,7 +4,13 @@
   "headline": "Software engineer · AI and ML engineer",
   "website": "balasubrahmanya-portfolio.pages.dev",
   "banner_style": "core",
-  "banner_roles": ["AI Engineer", "ML Engineer", "Agentic AI Engineer", "Evals Engineer", "Backend / SDE"],
+  "banner_roles": [
+    "AI Engineer",
+    "ML Engineer",
+    "Agentic AI Engineer",
+    "Evals Engineer",
+    "Backend / SDE"
+  ],
   "toolbox_title": "Toolkit · Python · AI / ML · Backend · Cloud · Testing",
   "toolbox": [
     "python",
@@ -142,5 +148,68 @@
         ]
       }
     ]
-  }
+  },
+  "expertise_title": "~/skills/expertise",
+  "expertise": [
+    {
+      "area": "Machine learning",
+      "items": [
+        "deep learning",
+        "reinforcement learning",
+        "PyTorch",
+        "scikit-learn",
+        "Hugging Face",
+        "NumPy",
+        "pandas"
+      ]
+    },
+    {
+      "area": "LLMs and agents",
+      "items": [
+        "LangChain",
+        "LangGraph",
+        "LangSmith",
+        "LLM evals",
+        "RAG with pgvector and Pinecone",
+        "prompt engineering",
+        "fine-tuning",
+        "Ollama"
+      ]
+    },
+    {
+      "area": "Backend",
+      "items": [
+        "Python",
+        "FastAPI",
+        "Flask",
+        "Java",
+        "SQL",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "area": "Cloud and DevOps",
+      "items": [
+        "AWS",
+        "Docker",
+        "Linux",
+        "Git",
+        "GitHub Actions",
+        "CI/CD"
+      ]
+    },
+    {
+      "area": "Security",
+      "items": [
+        "networking",
+        "cybersecurity"
+      ]
+    }
+  ],
+  "certifications": [
+    "Machine Learning Specialization · Stanford Online and DeepLearning.AI",
+    "Deep Learning Specialization · DeepLearning.AI",
+    "Check Point certification"
+  ],
+  "findme_title": "Find me on"
 }
