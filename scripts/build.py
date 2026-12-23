@@ -347,15 +347,15 @@ def radar(p: dict) -> tuple[str, str]:
             top6.append(('—', 0))
         best = top6[0][1] / total or 1
         pct = lambda v: '<1%' if 0 < v / total < .005 else f'{v / total:.0%}'
-        axes = [(k, pct(v), (v / total) / best) for k, v in top6]
+        axes = [(k, pct(v), math.sqrt((v / total) / best)) for k, v in top6]
         body += _radar(636, 196, 82, axes, .6)
         body += (f'<text x="460" y="344" font-size="11" fill="{MUTED}">share of code across my '
-                 f'{data.get("repos", 0)} public repos</text>')
+                 f'{data.get("repos", 0)} public repos · square-root scale</text>')
         alt_parts.append('Languages by share of code across my public repositories: '
                          + ', '.join(f'{k} {pct(v)}' for k, v in top6 if v))
     else:
         body += f'<text x="636" y="200" text-anchor="middle" font-size="12" fill="{MUTED}">filled in by the next daily refresh</text>'
-    style = ('.rd { transform: scale(0); animation: rd 1s cubic-bezier(.2,.8,.2,1) forwards; }'
+    style = (f'text {{ font-family: {SANS}; }}' '.rd { transform: scale(0); animation: rd 1s cubic-bezier(.2,.8,.2,1) forwards; }'
              '@keyframes rd { to { transform: scale(1); } } @media (prefers-reduced-motion: reduce) { .rd { transform: none; } }')
     alt = 'Contribution radar. ' + ('. '.join(alt_parts) if alt_parts else 'Numbers appear after the next daily refresh.')
     return frame(w, h, body, alt, style), alt
@@ -398,7 +398,7 @@ def expertise(p: dict) -> tuple[str, str]:
             y += 20
     h = y + 22
     body = _window(24, 16, w - 48, h - 32, p.get('expertise_title', '~/skills/expertise')) + rows
-    style = '.ex { opacity: 0; animation: in .4s ease forwards; } @keyframes in { to { opacity: 1; } }'
+    style = f'text {{ font-family: {SANS}; }}' '.ex { opacity: 0; animation: in .4s ease forwards; } @keyframes in { to { opacity: 1; } }'
     alt = 'Technical expertise. ' + '. '.join(f'{g["area"]}: ' + ', '.join(g['items']) for g in groups)
     if certs:
         alt += '. Certified: ' + '; '.join(certs)
@@ -409,7 +409,7 @@ def expertise(p: dict) -> tuple[str, str]:
 
 SOCIAL_ICONS = {
     'in': '<rect x="-17" y="-17" width="34" height="34" rx="7" fill="#0A66C2"/>'
-          f'<text x="0" y="7.5" text-anchor="middle" font-size="21" font-weight="700" fill="#ffffff">in</text>',
+          f'<text x="0" y="7.5" text-anchor="middle" font-family="{SANS}" font-size="21" font-weight="700" fill="#ffffff">in</text>',
     'mail': f'<rect x="-17" y="-12" width="34" height="24" rx="4" fill="none" stroke="{INK}" stroke-width="2.2"/>'
             f'<path d="M-15 -9 L0 3 L15 -9" fill="none" stroke="{INK}" stroke-width="2.2" stroke-linejoin="round"/>',
     'globe': f'<circle r="15" fill="none" stroke="{AMBER}" stroke-width="2.2"/><ellipse rx="6.5" ry="15" fill="none" stroke="{AMBER}" stroke-width="2.2"/>'
@@ -420,11 +420,12 @@ SOCIAL_ICONS = {
 
 
 def findme_heading(p: dict) -> str:
-    w, h = 860, 58
+    w, h = 860, 64
     t = p.get('findme_title', 'Find me on')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{x(t)}">'
-            f'<title>{x(t)}</title><text x="{w / 2}" y="30" text-anchor="middle" font-size="22" font-weight="700" fill="{INK}">{x(t)}</text>'
-            f'<line x1="24" y1="48" x2="{w - 24}" y2="48" stroke="{LINE}"/></svg>\n')
+    body = (f'<text x="{w / 2}" y="40" text-anchor="middle" font-family="{SANS}" font-size="22" font-weight="700" fill="{INK}">{x(t)}</text>'
+            f'<line x1="{w / 2 - 150}" y1="32" x2="{w / 2 - 82}" y2="32" stroke="{AMBER}" stroke-opacity=".6"/>'
+            f'<line x1="{w / 2 + 82}" y1="32" x2="{w / 2 + 150}" y2="32" stroke="{AMBER}" stroke-opacity=".6"/>')
+    return frame(w, h, body, t)
 
 
 def social(b: dict) -> str:
@@ -433,7 +434,7 @@ def social(b: dict) -> str:
             f'<title>{x(b["label"])}</title>'
             f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="14" fill="{PANEL}" stroke="{LINE}"/>'
             f'<g transform="translate({w / 2},38)">{SOCIAL_ICONS[b["icon"]]}</g>'
-            f'<text x="{w / 2}" y="80" text-anchor="middle" font-size="11.5" fill="{INK}">{x(b["label"])}</text></svg>\n')
+            f'<text x="{w / 2}" y="80" text-anchor="middle" font-family="{SANS}" font-size="11.5" fill="{INK}">{x(b["label"])}</text></svg>\n')
 
 # ---------------------------------------------------------------- README
 
