@@ -461,8 +461,8 @@ def core(p: dict) -> tuple[str, str]:
     )
 
     # --- right: the last year of contributions as an isometric city
-    cx0, cy0 = 598, 186                      # where week 0, Sunday sits
-    cw, ch = 4.2, 2.4
+    cx0, cy0 = 512, 158                      # where week 0, Sunday sits
+    cw, ch = 5.4, 3.1
     weeks = contrib['weeks'][-53:] if contrib else []
     counts = [d['count'] for wk in weeks for d in wk] or [0]
     top = max(counts) or 1
@@ -481,7 +481,7 @@ def core(p: dict) -> tuple[str, str]:
     for wi, wd, day in cells:
         bx = cx0 + (wi - wd) * cw
         by = cy0 + (wi + wd) * ch
-        hgt = 2 + (day['count'] / top) ** .7 * 74 if day['count'] else 1.4
+        hgt = 2.5 + (day['count'] / top) ** .65 * 92 if day['count'] else 1.6
         t_, l_, r_ = shades.get(day['level'], shades['NONE'])
         # base diamond corners: n (top), e, s, w
         n_, e_, s_, w_ = (bx, by), (bx + cw, by + ch), (bx, by + 2 * ch), (bx - cw, by + ch)
@@ -502,7 +502,7 @@ def core(p: dict) -> tuple[str, str]:
         busy = f'BUSIEST DAY · {busiest["count"]} ON {bd:%d %b %Y}'.upper()
         city_label += (f'<text x="830" y="372" text-anchor="end" font-size="13" letter-spacing="2" fill="{MUTED}">'
                        f'{x(busy)}</text>')
-    right = city_label + f'<g class="city">{"".join(city)}</g>' + f'<rect class="scan" x="440" y="0" width="70" height="{h}" fill="url(#scan)"/>'
+    right = city_label + f'<g class="city">{"".join(city)}</g>' + f'<rect class="scan" x="420" y="0" width="70" height="{h}" fill="url(#scan)"/>'
 
     css = (
         f'text {{ font-family: {font}; }}'
