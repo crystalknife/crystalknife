@@ -426,7 +426,7 @@ def core(p: dict) -> tuple[str, str]:
     first, *rest = p['name'].split(' ')
     last = ' '.join(rest)
     n = len(roles)
-    cycle = ''.join(f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="38" y="182">{x(r)}</text>'
+    cycle = ''.join(f'<text class="role" style="animation-delay:{i * 2.6:.1f}s" x="38" y="166">{x(r)}</text>'
                     for i, r in enumerate(roles))
 
     contrib = None
@@ -438,8 +438,8 @@ def core(p: dict) -> tuple[str, str]:
             ('$ FINREL', 'BENCHMARK: DO AGENTS KEEP BANK CONTROLS?'),
             ('$ GIT LOG --SINCE=1Y', f'{total:,} CONTRIBUTIONS AND COUNTING'),
             ('$ STATUS', h_['status'].upper())]
-    tx, ty = 38, 222
-    term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="404" height="{30 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
+    tx, ty = 38, 192
+    term_svg = (f'<rect x="{tx - 10}" y="{ty}" width="404" height="{50 + len(term) * 34}" rx="10" fill="{PANEL}" fill-opacity=".92" stroke="{LINE}"/>'
                 + ''.join(f'<circle cx="{tx + 6 + i * 13}" cy="{ty + 13}" r="4" fill="{c}"/>' for i, c in enumerate(['#e0605a', AMBER, SAGE])))
     term_css = ''
     for i, (cmd, out) in enumerate(term):
@@ -448,15 +448,17 @@ def core(p: dict) -> tuple[str, str]:
         term_svg += (f'<g class="ln" style="animation-delay:{start:.1f}s">'
                      f'<text x="{tx}" y="{y0}" font-size="13" letter-spacing="1.2" fill="{AMBER}">{x(cmd)}</text>'
                      f'<text x="{tx}" y="{y0 + 16}" font-size="15" letter-spacing=".8" fill="{SAGE if i == 3 else INK}">{x(out)}</text></g>')
-    caret_y = ty + 38 + len(term) * 34 - 26
-    term_svg += f'<rect class="caret" x="{tx + 300}" y="{caret_y}" width="8" height="15" fill="{YELLOW}"/>'
+    prompt_y = ty + 38 + len(term) * 34
+    term_svg += (f'<g class="ln" style="animation-delay:{1.2 + len(term) * 1.1:.1f}s">'
+                 f'<text x="{tx}" y="{prompt_y}" font-size="13" letter-spacing="1.2" fill="{AMBER}">$</text>'
+                 f'<rect class="caret" x="{tx + 12}" y="{prompt_y - 11}" width="7" height="13" fill="{YELLOW}"/></g>')
 
     left = (
         f'<text x="38" y="58" font-size="14" letter-spacing="4" fill="{AMBER}">BENGALURU, INDIA · AI / ML / AGENTS</text>'
-        f'<clipPath id="nm"><text x="34" y="122" font-size="70" letter-spacing="2">{x(first)}</text></clipPath>'
-        f'<text class="draw" x="34" y="122" font-size="70" letter-spacing="2" fill="{INK}" stroke="{YELLOW}" stroke-width="1.2">{x(first)}</text>'
+        f'<clipPath id="nm"><text x="34" y="124" font-size="66" letter-spacing="2">{x(first)}</text></clipPath>'
+        f'<text class="draw" x="34" y="124" font-size="66" letter-spacing="2" fill="{INK}" stroke="{YELLOW}" stroke-width="1.2">'
+        f'{x(first)}<tspan fill="none" dx="14">{x(last)}</tspan></text>'
         f'<g clip-path="url(#nm)"><rect class="sheen" x="-200" y="60" width="120" height="70" fill="url(#shg)"/></g>'
-        f'<text class="draw2" x="38" y="150" font-size="30" letter-spacing="6" fill="none" stroke="{YELLOW}" stroke-width="1.2">{x(last)}</text>'
         + cycle + term_svg
     )
 
@@ -510,7 +512,7 @@ def core(p: dict) -> tuple[str, str]:
         '@keyframes sig { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }'
         '.draw { stroke-dasharray: 600; stroke-dashoffset: 600; fill-opacity: 0; animation: draw 2.4s ease-out .2s forwards; }'
         '@keyframes draw { 60% { stroke-dashoffset: 0; fill-opacity: 0; } 100% { stroke-dashoffset: 0; fill-opacity: 1; } }'
-        '.draw2 { opacity: 0; animation: fadein 1s ease-out 1.4s forwards; } @keyframes fadein { to { opacity: 1; } }'
+        
         '.sheen { animation: sheen 6s ease-in-out 2.6s infinite; } @keyframes sheen { 0% { transform: translateX(0); } 40%, 100% { transform: translateX(700px); } }'
         f'.role {{ font-size: 28px; letter-spacing: 2px; fill: {YELLOW}; opacity: 0; animation: cycle {n * 2.6:.1f}s linear infinite; }}'
         f'@keyframes cycle {{ 0% {{ opacity: 0; }} {100 / n * .12:.2f}% {{ opacity: 1; }} {100 / n * .88:.2f}% {{ opacity: 1; }} '
@@ -521,7 +523,7 @@ def core(p: dict) -> tuple[str, str]:
         '@keyframes rise { to { transform: scaleY(1); } }'
         '.scan { mix-blend-mode: screen; animation: scan 7s ease-in-out 3s infinite; } @keyframes scan { 0% { transform: translateX(0); opacity: 0; } 10% { opacity: 1; } 60% { transform: translateX(420px); opacity: 1; } 70%, 100% { transform: translateX(420px); opacity: 0; } }'
         '@media (prefers-reduced-motion: reduce) { * { animation: none !important; } .draw { stroke-dashoffset: 0; fill-opacity: 1; }'
-        ' .draw2, .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .scan, .sig { display: none; } }'
+        ' .ln, .role:first-of-type { opacity: 1; } .bar { transform: none; } .scan, .sig { display: none; } }'
     )
     alt = (f'{p["name"]}: ' + ', '.join(roles) + '. Focus: agents, evals, ML and Python backends. FinRel, a benchmark '
            f'for whether AI agents keep bank controls. {total:,} contributions in the last 12 months, shown as a 3D city of '
