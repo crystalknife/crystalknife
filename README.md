@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <img src="./svg/radar.svg" width="860" alt="Contribution radar. Numbers appear after the next daily refresh." />
+  <img src="./svg/radar.svg" width="860" alt="Contribution radar. Contributions in the last 12 months: commits 685, pull requests 106, issues 20, code reviews 66, new repos 6, private 12. Languages by share of code across my public repositories: Python 83%, TypeScript 12%, JavaScript 2%, Java 2%, CSS 1%, HTML 1%" />
 </p>
 
 <p align="center">
