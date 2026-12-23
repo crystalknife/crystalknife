@@ -349,7 +349,7 @@ def radar(p: dict) -> tuple[str, str]:
         pct = lambda v: '<1%' if 0 < v / total < .005 else f'{v / total:.0%}'
         axes = [(k, pct(v), math.sqrt((v / total) / best)) for k, v in top6]
         body += _radar(636, 196, 82, axes, .6)
-        body += (f'<text x="460" y="344" font-size="11" fill="{MUTED}">share of code across my '
+        body += (f'<text x="460" y="344" font-size="11" fill="{MUTED}">share of code in my '
                  f'{data.get("repos", 0)} public repos · square-root scale</text>')
         alt_parts.append('Languages by share of code across my public repositories: '
                          + ', '.join(f'{k} {pct(v)}' for k, v in top6 if v))
